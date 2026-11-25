@@ -1,0 +1,45 @@
+# Godot 4.7 generated cache and import data
+.godot/
+/android/
+
+# Exported builds and generated binaries
+/build/
+/dist/
+/export/
+*.exe
+*.pck
+*.zip
+*.apk
+*.aab
+*.dmg
+*.app
+*.x86_64
+*.x86_32
+*.arm64
+*.wasm
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+
+# Generated QA screenshots and captures
+/qa/
+/screenshots/
+/captures/
+
+# OS and editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.idea/
+.vscode/
+
+# Local environment files and secrets
+.env
+.env.*
+*.secret
+*.key
+*.pem
