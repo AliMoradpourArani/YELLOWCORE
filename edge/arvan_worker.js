@@ -97,7 +97,8 @@ async function handleRequest(request) {
         if (!meta || meta.t !== 'sc') continue;
         const name = sanitizeName(meta.name);
         const score = Math.max(0, Math.min(MAX_SCORE, parseInt(meta.score || 0, 10) || 0));
-        if (name) entries.push({ name, score });
+        const code = String(meta.code || '').trim().toUpperCase();
+        if (name) entries.push({ name, score, code });
       }
       entries.sort((a, b) => b.score - a.score);
       return jsonResp({ entries: entries.slice(0, 50) }, 200, origin, { 'Cache-Control': 'public, max-age=30' });

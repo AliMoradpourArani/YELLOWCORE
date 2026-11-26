@@ -275,13 +275,12 @@ static func leaderboard(parent: Control) -> void:
 	body.add_child(head)
 
 	var list := UIKit.col(6)
-	for row in Board.top(10):
-		list.add_child(_score_row(row))
 	body.add_child(UIKit.scroll(list, 220.0))
 
 	body.add_child(UIKit.hline())
 	body.add_child(UIKit.label("رتبهٔ شما", 13, UITheme.MUTED))
-	body.add_child(_score_row(Board.my_row()))
+	var me_slot := UIKit.col(0)
+	body.add_child(me_slot)
 
 	# --- Collapsible Invite Friends section (hidden by default until tapped) ---
 	var ref_box := PanelContainer.new()
@@ -335,15 +334,50 @@ static func leaderboard(parent: Control) -> void:
 	ref_col.add_child(status_lbl)
 	body.add_child(ref_box)
 
+	var online_lbl := UIKit.label("", 12, UITheme.MUTED)
+	var rebuild_board := func():
+		if not is_instance_valid(list) or not is_instance_valid(me_slot):
+			return
+		for c in list.get_children():
+			c.queue_free()
+		for row in Board.top(10):
+			list.add_child(_score_row(row))
+		for c in me_slot.get_children():
+			c.queue_free()
+		me_slot.add_child(_score_row(Board.my_row()))
+		if is_instance_valid(cnt_lbl):
+			cnt_lbl.text = "دعوت‌ها: %s (%s+ اعتبار)" % [UITheme.fa(int(Save.data.get("referrals_count", 0))), UITheme.fa(int(Save.data.get("referral_credits", 0)))]
+		if is_instance_valid(online_lbl):
+			if not Board.is_online():
+				online_lbl.text = "حالت آفلاین — امتیازها روی همین دستگاه ذخیره می‌شوند."
+			elif Board.busy:
+				online_lbl.text = "در حال همگام‌سازی با سرور..."
+			elif Board.last_error != "":
+				online_lbl.text = "سرور موقتاً در دسترس نیست — نمایش رتبه‌بندی محلی."
+			else:
+				online_lbl.text = "متصل به جدول امتیازات آنلاین"
+	rebuild_board.call()
+
 	if not Board.is_online():
-		body.add_child(UIKit.label("حالت آفلاین — امتیازها روی همین دستگاه ذخیره می‌شوند.", 12, UITheme.MUTED))
+		body.add_child(online_lbl)
 	else:
+		body.add_child(online_lbl)
 		body.add_child(UIKit.btn("به‌روزرسانی و دریافت پاداش دعوت", func():
+			Snd.play("click")
 			Board.refresh(true)
 			Board.sync_referrals()
-			clear_overlays(parent)
-			leaderboard(parent)
+			rebuild_board.call()
 		, false, 40))
+		if not Save.test_mode:
+			var on_upd := func(): rebuild_board.call()
+			Board.updated.connect(on_upd)
+			d["root"].tree_exiting.connect(func():
+				if Board.updated.is_connected(on_upd):
+					Board.updated.disconnect(on_upd)
+			)
+			Board.refresh()
+			Board.sync_referrals()
+			rebuild_board.call()
 
 
 static func _score_row(row: Dictionary) -> Control:
@@ -448,6 +482,7 @@ static func profile(parent: Control, on_close := Callable()) -> void:
 	var save_btn := UIKit.btn("ذخیرهٔ نام", func():
 		if Save.set_player_name(edit.text):
 			name_label.text = str(Save.data["player_name"])
+			Board.submit_if_better(Save.total_score(), true)
 			hint.text = "نام ذخیره شد."
 			hint.add_theme_color_override("font_color", UITheme.CYAN)
 			Snd.play("buy")

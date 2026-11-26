@@ -768,7 +768,7 @@ func _start_destruction() -> void:
 		Dialogs.name_registration(
 			hud.overlays,
 			func():
-				Board.submit_if_better(submitted_score)
+				Board.submit_if_better(submitted_score, true)
 				hud.show_game_over(go_opts),
 			"ثبت نام در جدول امتیازات",
 			"نخستین نبردت تموم شد! اسمت رو بنویس تا امتیازت در جدول رتبه‌بندی ثبت بشه.",

@@ -81,6 +81,19 @@ func _run() -> void:
 	_check(not Board.award_joined_friend("YC-FRIEND1"), "same friend cannot grant duplicate referral credits")
 	var sp := Board.share_payload(1250)
 	_check(str(sp["url"]).contains("?ref=" + my_code) and str(sp["text"]).contains("۵۰"), "share payload embeds invite URL and reward text")
+	_check(Board.is_online(), "leaderboard endpoint is configured for online sync")
+	var saved_remote: Array = Board.remote.duplicate(true)
+	Board.remote = [["خودم", 99999, my_code], ["رقیب واقعی", 7777, "YC-REAL1"]]
+	var live_rows := Board.entries()
+	var has_seed_bot := false
+	var my_count := 0
+	for lr in live_rows:
+		if str(lr["name"]) == "آرش":
+			has_seed_bot = true
+		if bool(lr["me"]):
+			my_count += 1
+	_check(not has_seed_bot and my_count == 1 and live_rows.size() == 2, "online remote entries suppress fake seed bots and deduplicate self row")
+	Board.remote = saved_remote
 
 	var raw := FileAccess.get_file_as_string(Save.PATH)
 	if raw != "":
