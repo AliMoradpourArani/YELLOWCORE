@@ -68,11 +68,19 @@ static func glyph(kind: String, color: Color, px := 20.0, weight := 2.2) -> Geom
 static func glyph_btn(kind: String, cb: Callable, px := 40.0, accent := UITheme.MUTED) -> Button:
 	var b := btn("", cb, false, int(px))
 	b.custom_minimum_size = Vector2(px, px)
+	b.size = Vector2(px, px)
 	b.tooltip_text = ""
-	var g := glyph(kind, accent, px * 0.46, 2.0)
-	g.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	g.custom_minimum_size = Vector2.ZERO
-	b.add_child(g)
+	b.add_theme_stylebox_override("normal", UITheme.icon_button_sb("normal"))
+	b.add_theme_stylebox_override("hover", UITheme.icon_button_sb("hover"))
+	b.add_theme_stylebox_override("pressed", UITheme.icon_button_sb("pressed"))
+	b.add_theme_stylebox_override("disabled", UITheme.icon_button_sb("disabled"))
+	b.add_theme_stylebox_override("focus", UITheme.focus_sb())
+	var box := CenterContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(box)
+	var g := glyph(kind, accent, roundf(px * 0.68), 2.3)
+	box.add_child(g)
 	return b
 
 
@@ -157,10 +165,12 @@ static func hline(color := UITheme.LINE) -> ColorRect:
 	return c
 
 
-static func scroll(child: Control, max_h := 400.0) -> ScrollContainer:
+static func scroll(child: Control, max_h := 320.0) -> ScrollContainer:
 	var s := ScrollContainer.new()
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	s.custom_minimum_size = Vector2(0, max_h)
+	s.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	s.custom_minimum_size = Vector2(0, clampf(max_h, 100.0, 340.0))
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.add_child(child)

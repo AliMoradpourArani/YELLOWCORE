@@ -1,26 +1,28 @@
 extends Control
 class_name MainMenu
-## Main menu: title, play, permanent upgrades, leaderboard, profile + sound.
-## Settings live in the profile / pause menu; permanent purchases are menu-only.
+## Main menu: title, play, Core Upgrades, leaderboard, profile + sound.
+## Deliberately quiet: no stat readouts, no glow blobs, no grid wallpaper.
 
-signal start_game
+signal start_game(endless: bool)
+signal reset_to_intro
+
+const TutorialScript := preload("res://scripts/ui/tutorial_overlay.gd")
 
 var _col: VBoxContainer
 var _title: Label
 var _sub: Label
-var _tag: Label
+var _continue_btn: Button
 var _play_btn: Button
 var _perm_btn: Button
 var _board_btn: Button
+var _goal_lbl: Label
 var _scrap_label: Label
 var _profile_btn: Button
 var _sound_btn: Button
+var _settings_btn: Button
+var _about_btn: Button
 var _sound_icon: GeometryIcon
-var _sound_popup: PanelContainer
-var _vol_slider: HSlider
-var _vol_value: Label
-var _mute_btn: Button
-var _sound_hide := 0.0
+var _tutorial: Control
 var _status_timer := 0.0
 
 
@@ -34,6 +36,7 @@ func _ready() -> void:
 	_on_resized()
 	call_deferred("_on_resized")
 	call_deferred("_maybe_register")
+	call_deferred("_maybe_workshop_tutorial")
 
 
 func _process(delta: float) -> void:
@@ -41,43 +44,41 @@ func _process(delta: float) -> void:
 	if _status_timer >= 0.3:
 		_status_timer = 0.0
 		_update_status()
-	if _sound_popup != null and _sound_popup.visible and not _is_touch():
-		if _sound_hide > 0.0:
-			_sound_hide -= delta
-			if _sound_hide <= 0.0 and not _pointer_in_sound():
-				_sound_popup.visible = false
-				_save_audio()
 
 
 func _build() -> void:
 	var bar := HBoxContainer.new()
 	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	bar.offset_left = 16.0
-	bar.offset_right = -16.0
-	bar.offset_top = 10.0
-	bar.offset_bottom = 54.0
-	bar.add_theme_constant_override("separation", 8)
+	bar.offset_left = UITheme.S4
+	bar.offset_right = -UITheme.S4
+	bar.offset_top = UITheme.S2
+	bar.offset_bottom = 56.0
+	bar.add_theme_constant_override("separation", UITheme.S2)
 	bar.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	add_child(bar)
 
-	_profile_btn = UIKit.glyph_btn("profile", _open_profile, 40.0, UITheme.TEXT)
+	_profile_btn = UIKit.glyph_btn("profile", _open_profile, UITheme.TOUCH, UITheme.TEXT)
 	_profile_btn.tooltip_text = "پروفایل بازیکن"
 	bar.add_child(_profile_btn)
 
-	_sound_btn = UIKit.glyph_btn("volume", _toggle_sound, 40.0, UITheme.TEXT)
-	_sound_btn.tooltip_text = "صدا"
+	_sound_btn = UIKit.glyph_btn("volume", _toggle_mute, UITheme.TOUCH, UITheme.TEXT)
+	_sound_btn.tooltip_text = "قطع / وصل صدا"
 	bar.add_child(_sound_btn)
-	_sound_icon = _sound_btn.get_child(0) as GeometryIcon
+	_sound_icon = (_sound_btn.get_child(0) as Control).get_child(0) as GeometryIcon
+
+	_settings_btn = UIKit.glyph_btn("gear", _open_settings, UITheme.TOUCH, UITheme.MUTED)
+	_settings_btn.tooltip_text = "تنظیمات"
+	bar.add_child(_settings_btn)
 
 	bar.add_child(UIKit.spacer())
 
-	_scrap_label = UIKit.label("۰", 14, UITheme.YELLOW, "semi")
+	_scrap_label = UIKit.label("۰", UITheme.FS_SM, UITheme.CURRENCY, "semi")
 	var scrap_pill := PanelContainer.new()
-	scrap_pill.add_theme_stylebox_override("panel", UITheme.pill_sb(UITheme.YELLOW))
+	scrap_pill.add_theme_stylebox_override("panel", UITheme.pill_sb(UITheme.CURRENCY))
 	scrap_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var scrap_row := UIKit.row(6)
+	var scrap_row := UIKit.row(UITheme.S2)
 	scrap_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	scrap_row.add_child(UIKit.glyph("scrap", UITheme.YELLOW, 16.0, 2.0))
+	scrap_row.add_child(UIKit.glyph("scrap", UITheme.CURRENCY, 22.0, 2.3))
 	scrap_row.add_child(_scrap_label)
 	scrap_pill.add_child(scrap_row)
 	bar.add_child(scrap_pill)
@@ -88,34 +89,52 @@ func _build() -> void:
 	add_child(center)
 
 	_col = VBoxContainer.new()
-	_col.add_theme_constant_override("separation", 10)
+	_col.add_theme_constant_override("separation", UITheme.S2)
 	_col.custom_minimum_size = Vector2(380, 0)
 	_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.add_child(_col)
 
-	_title = UIKit.label("YELLOWCORE", 64, UITheme.YELLOW, "bold")
+	_title = UIKit.label("هستهٔ زرد", 54, UITheme.YELLOW, "bold")
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.add_theme_color_override("font_outline_color", Color(1.0, 0.82, 0.29, 0.10))
-	_title.add_theme_constant_override("outline_size", 16)
 	_col.add_child(_title)
 
-	_sub = UIKit.label("هستهٔ زرد", 22, UITheme.TEXT, "semi")
+	_sub = UIKit.label("نبرد بیکران دفاعی", 18, UITheme.MUTED, "semi")
 	_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_col.add_child(_sub)
 
-	_tag = UIKit.label("از هسته تا آخرین موج مقاومت کن", 14, UITheme.MUTED)
-	_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_col.add_child(_tag)
+	var rule := ColorRect.new()
+	rule.color = Color(UITheme.YELLOW, 0.55)
+	rule.custom_minimum_size = Vector2(56, 2)
+	rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_col.add_child(rule)
+	_col.add_child(UIKit.gap(UITheme.S4))
 
-	_col.add_child(UIKit.gap(14))
+	var endless_ready := Save.is_endless_unlocked()
+	if endless_ready:
+		_continue_btn = UIKit.btn("ادامه", func(): Snd.play("click"); start_game.emit(true), true, 54)
+		_continue_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_continue_btn.custom_minimum_size = Vector2(340, 54)
+		_col.add_child(_continue_btn)
 
-	_play_btn = UIKit.btn("شروع بازی", func(): Snd.play("click"); start_game.emit(), true, 56)
-	_play_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_play_btn.custom_minimum_size = Vector2(340, 56)
-	_col.add_child(_play_btn)
+		_play_btn = UIKit.btn("شروع از مرحله ۱", func(): Snd.play("click"); start_game.emit(false), false, 46)
+		_play_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_play_btn.custom_minimum_size = Vector2(340, 46)
+		_col.add_child(_play_btn)
+	else:
+		_play_btn = UIKit.btn("شروع", func(): Snd.play("click"); start_game.emit(false), true, 54)
+		_play_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_play_btn.custom_minimum_size = Vector2(340, 54)
+		_col.add_child(_play_btn)
 
-	_perm_btn = UIKit.btn("ارتقاهای دائمی", func(): Snd.play("click"); Dialogs.permanent_upgrades(self), false, 46)
+	_perm_btn = UIKit.btn("ارتقاهای هسته", func():
+		Snd.play("click")
+		if _tutorial != null and is_instance_valid(_tutorial):
+			_tutorial.queue_free()
+			_tutorial = null
+		Save.mark_tutorial("first_defeat_menu")
+		Dialogs.permanent_upgrades(self)
+	, false, 46)
 	_perm_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_perm_btn.custom_minimum_size = Vector2(340, 46)
 	_col.add_child(_perm_btn)
@@ -125,114 +144,22 @@ func _build() -> void:
 	_board_btn.custom_minimum_size = Vector2(340, 46)
 	_col.add_child(_board_btn)
 
-	_build_sound_popup()
+	_goal_lbl = UIKit.label("", 12, UITheme.MUTED)
+	_goal_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_col.add_child(_goal_lbl)
 
-
-func _build_sound_popup() -> void:
-	_sound_popup = PanelContainer.new()
-	var sb := UITheme.panel_sb(UITheme.PANEL_2, 12, UITheme.LINE, 1)
-	sb.content_margin_left = 10.0
-	sb.content_margin_right = 10.0
-	sb.content_margin_top = 8.0
-	sb.content_margin_bottom = 8.0
-	_sound_popup.add_theme_stylebox_override("panel", sb)
-	_sound_popup.visible = false
-	_sound_popup.custom_minimum_size = Vector2(232, 0)
-	_sound_popup.position = Vector2(16, 58)
-	# The menu itself is RTL, which mirrors a child's offsets to the far right;
-	# keep the popup LTR so it stays under its sound button on the left.
-	_sound_popup.layout_direction = Control.LAYOUT_DIRECTION_LTR
-	add_child(_sound_popup)
-
-	var row := UIKit.row(8)
-	row.layout_direction = Control.LAYOUT_DIRECTION_RTL
-	_mute_btn = UIKit.glyph_btn("volume", _toggle_mute, 32.0, UITheme.YELLOW)
-	_mute_btn.tooltip_text = "قطع / وصل صدا"
-	row.add_child(_mute_btn)
-
-	var col := UIKit.col(2)
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var head := UIKit.row(4)
-	var title := UIKit.label("صدای بازی", 12, UITheme.MUTED, "semi")
-	head.add_child(title)
-	head.add_child(UIKit.spacer())
-	_vol_value = UIKit.label("", 12, UITheme.MUTED)
-	head.add_child(_vol_value)
-	col.add_child(head)
-
-	_vol_slider = HSlider.new()
-	_vol_slider.min_value = 0.0
-	_vol_slider.max_value = 1.0
-	_vol_slider.step = 0.05
-	_vol_slider.value = float(Save.data["settings"]["volume"])
-	_vol_slider.custom_minimum_size = Vector2(0, 22)
-	_vol_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_vol_slider.value_changed.connect(_on_volume_changed)
-	_vol_slider.drag_ended.connect(func(_c: bool): _save_audio())
-	col.add_child(_vol_slider)
-	row.add_child(col)
-	_sound_popup.add_child(row)
-
-	_sound_btn.mouse_entered.connect(_show_sound)
-	_sound_btn.mouse_exited.connect(_schedule_sound_hide)
-	_sound_popup.mouse_entered.connect(func(): _sound_hide = 0.0)
-	_sound_popup.mouse_exited.connect(_schedule_sound_hide)
-	_refresh_audio_controls()
-
-
-func _is_touch() -> bool:
-	return DisplayServer.is_touchscreen_available() or OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
-
-
-func _toggle_sound() -> void:
-	Snd.play("click")
-	_sound_popup.visible = not _sound_popup.visible
-	if _sound_popup.visible:
-		_refresh_audio_controls()
-
-
-func _show_sound() -> void:
-	if _is_touch():
-		return
-	_sound_hide = 0.0
-	_sound_popup.visible = true
-	_refresh_audio_controls()
-
-
-func _schedule_sound_hide() -> void:
-	if _is_touch():
-		return
-	_sound_hide = 0.35
-
-
-func _pointer_in_sound() -> bool:
-	var p := get_global_mouse_position()
-	if _sound_btn.get_global_rect().has_point(p):
-		return true
-	return _sound_popup.get_global_rect().has_point(p)
-
-
-func _refresh_audio_controls() -> void:
-	if _vol_slider == null:
-		return
-	_vol_slider.set_value_no_signal(float(Save.data["settings"]["volume"]))
-	_vol_value.text = UITheme.pct(float(Save.data["settings"]["volume"]))
-	var muted := Save.is_muted()
-	if _sound_icon != null:
-		_sound_icon.kind = "mute" if muted else "volume"
-		_sound_icon.color = UITheme.RED if muted else UITheme.TEXT
-		_sound_icon.queue_redraw()
-	if _mute_btn != null:
-		var mi := _mute_btn.get_child(0) as GeometryIcon
-		mi.kind = "mute" if muted else "volume"
-		mi.color = UITheme.RED if muted else UITheme.YELLOW
-		mi.queue_redraw()
-
-
-func _on_volume_changed(v: float) -> void:
-	Save.data["settings"]["volume"] = clampf(v, 0.0, 1.0)
-	Snd.set_volume(v)
-	_vol_value.text = UITheme.pct(v)
+	# Corner "About Us" button opposite version footer
+	_about_btn = UIKit.btn("", _open_about, false, 34)
+	_about_btn.tooltip_text = "درباره ما و راه‌های ارتباطی"
+	var ab_row := UIKit.row(6)
+	ab_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ab_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	ab_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ab_row.add_child(UIKit.glyph("info", UITheme.CYAN, 15.0, 2.0))
+	ab_row.add_child(UIKit.label("درباره ما", 12, UITheme.MUTED, "semi"))
+	_about_btn.add_child(ab_row)
+	_about_btn.size = Vector2(108, 34)
+	add_child(_about_btn)
 
 
 func _toggle_mute() -> void:
@@ -243,11 +170,17 @@ func _toggle_mute() -> void:
 	else:
 		Snd.play("click")
 		Save.set_muted(true)
-	_refresh_audio_controls()
+	_refresh_sound()
 
 
-func _save_audio() -> void:
-	Save.save_game()
+func _refresh_sound() -> void:
+	if _sound_icon == null:
+		return
+	var muted := Save.is_muted()
+	_sound_icon.kind = "mute" if muted else "volume"
+	_sound_icon.color = UITheme.RED if muted else UITheme.TEXT
+	_sound_icon.queue_redraw()
+	_sound_btn.tooltip_text = "وصل صدا" if muted else "قطع صدا"
 
 
 func _maybe_register() -> void:
@@ -256,6 +189,27 @@ func _maybe_register() -> void:
 	Dialogs.name_registration(self, func():
 		_update_status()
 		Snd.play("checkpoint")
+		_maybe_workshop_tutorial()
+	)
+
+
+func _maybe_workshop_tutorial() -> void:
+	if not Save.is_name_confirmed() or not Save.is_first_run_done() or Save.tutorial_done("first_defeat_menu"):
+		return
+	if _perm_btn == null:
+		return
+	await get_tree().process_frame
+	if not is_inside_tree() or _perm_btn == null:
+		return
+	if _tutorial != null and is_instance_valid(_tutorial):
+		_tutorial.queue_free()
+	_tutorial = TutorialScript.new()
+	add_child(_tutorial)
+	var getter := func() -> Rect2: return _perm_btn.get_global_rect()
+	_tutorial.show_step(
+		getter.call(), "اینجا قوی‌تر شو!",
+		"خوش اومدی به منوی اصلی! اینجا روی «ارتقاهای هسته» بزن تا با اعتبار طلایی‌ای که جمع کردی، قدرت، سرعت و جان هسته رو برای همیشه بالا ببری.",
+		false, "متوجه شدم", Callable(), getter
 	)
 
 
@@ -264,13 +218,32 @@ func _open_profile() -> void:
 	Dialogs.profile(self, func(): _update_status())
 
 
+func _open_settings() -> void:
+	Snd.play("click")
+	Dialogs.settings(self, func(): reset_to_intro.emit())
+
+
+func _open_about() -> void:
+	Snd.play("click")
+	Dialogs.about_us(self)
+
+
 func _update_status() -> void:
 	if _scrap_label == null:
 		return
 	_scrap_label.text = UIKit.money(int(Save.data["scrap"]))
-	var stage := maxi(1, Save.checkpoint())
-	_play_btn.text = "شروع از مرحلهٔ %s" % UITheme.fa(stage)
-	_refresh_audio_controls()
+	if _goal_lbl != null:
+		if Save.is_endless_unlocked():
+			var bw := int(Save.data.get("endless_best_wave", 0))
+			_goal_lbl.text = "بهترین رکورد بی‌نهایت: موج %s" % UITheme.fa(bw) if bw > 0 else "حالت بی‌نهایت آماده است!"
+		else:
+			var next_cost := Balance.perm_cost(Save.perm_level("damage"), "damage")
+			var diff := maxi(0, next_cost - int(Save.data["scrap"]))
+			if diff > 0 and Save.is_first_run_done():
+				_goal_lbl.text = "فقط %s اعتبار تا ارتقای بعدی هسته" % UITheme.fa(diff)
+			else:
+				_goal_lbl.text = ""
+	_refresh_sound()
 
 
 func _on_resized() -> void:
@@ -280,11 +253,15 @@ func _on_resized() -> void:
 	var compact := UITheme.is_compact(vp)
 	_col.custom_minimum_size = Vector2(minf(380.0, maxf(260.0, vp.x - 48.0)), 0)
 	var w := minf(340.0, maxf(220.0, vp.x - 72.0))
-	for b in [_play_btn, _perm_btn, _board_btn]:
+	var btns: Array = [_play_btn, _perm_btn, _board_btn]
+	if _continue_btn != null:
+		btns.append(_continue_btn)
+	for b in btns:
 		(b as Button).custom_minimum_size = Vector2(w, (b as Button).custom_minimum_size.y)
-	_title.add_theme_font_size_override("font_size", 48 if compact else 64)
-	_sub.add_theme_font_size_override("font_size", 19 if compact else 22)
-	_tag.add_theme_font_size_override("font_size", 12 if compact else 14)
+	if _about_btn != null:
+		_about_btn.position = Vector2(vp.x - _about_btn.size.x - 18.0, vp.y - _about_btn.size.y - 14.0)
+	_title.add_theme_font_size_override("font_size", 40 if compact else 56)
+	_sub.add_theme_font_size_override("font_size", 16 if compact else 19)
 	queue_redraw()
 
 
@@ -293,30 +270,18 @@ func _draw() -> void:
 	if s.x <= 1.0 or s.y <= 1.0:
 		return
 	draw_rect(Rect2(Vector2.ZERO, s), UITheme.BG)
+
+	# One quiet octagon — the core silhouette — behind the title. No glow, no
+	# gradient, no grid: the geometry carries the identity on its own.
 	var c := Vector2(s.x * 0.5, s.y * 0.44)
 	var base := minf(s.x, s.y)
-	for i in range(16, 0, -1):
-		var t := float(i) / 16.0
-		draw_circle(c, base * 0.62 * t, Color(1.0, 0.82, 0.29, 0.010))
-
-	var step := 76.0
-	var x := fmod(s.x * 0.5, step)
-	while x < s.x:
-		draw_line(Vector2(x, 0.0), Vector2(x, s.y), Color(0.32, 0.45, 0.62, 0.045), 1.0)
-		x += step
-	var y := fmod(s.y * 0.5, step)
-	while y < s.y:
-		draw_line(Vector2(0.0, y), Vector2(s.x, y), Color(0.32, 0.45, 0.62, 0.045), 1.0)
-		y += step
-
-	var r := base * 0.40
+	var r := base * 0.34
 	var pts := PackedVector2Array()
 	for i in 8:
 		var a := PI / 8.0 + TAU * float(i) / 8.0
 		pts.append(c + Vector2(cos(a), sin(a)) * r)
 	pts.append(pts[0])
-	draw_polyline(pts, Color(1.0, 0.82, 0.29, 0.10), 2.0, true)
-	draw_polyline(pts, Color(1.0, 0.82, 0.29, 0.06), 12.0, true)
+	draw_polyline(pts, Color(1.0, 0.82, 0.29, 0.07), 1.5, true)
 
-	var foot := "YELLOWCORE • Arvan Cloud Game Jam"
-	draw_string(UITheme.font("light"), Vector2(24, s.y - 24), foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.56, 0.63, 0.73, 0.5))
+	var foot := "هستهٔ زرد · نسخهٔ ۱٫۰"
+	draw_string(UITheme.font("light"), Vector2(24, s.y - 24), foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.56, 0.63, 0.73, 0.45))

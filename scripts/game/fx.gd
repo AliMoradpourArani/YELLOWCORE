@@ -5,24 +5,26 @@ class_name FxLayer
 
 var parts: Array = []
 var rings: Array = []
+var pops: Array = []
 
-const MAX_PARTS := 420
-const MAX_RINGS := 90
+const MAX_PARTS := 480
+const MAX_RINGS := 110
+const MAX_POPS := 24
 
 
 func burst(pos: Vector2, color: Color, count: int, size: float, kind: String) -> void:
 	var room := MAX_PARTS - parts.size()
-	if room <= 0:
+	if room <= 0 or count <= 0:
 		return
-	count = mini(count, room)
+	count = mini(maxi(1, int(float(count) * Balance.fx_scale())), room)
 	for i in count:
 		var a := randf() * TAU
-		var spd := randf_range(45.0, 165.0)
+		var spd := randf_range(45.0, 185.0)
 		parts.append({
 			"p": pos, "v": Vector2(cos(a), sin(a)) * spd,
-			"life": randf_range(0.22, 0.5), "max": 0.5,
-			"c": color, "s": size * randf_range(0.6, 1.35), "k": kind,
-			"rot": randf() * TAU, "spin": randf_range(-7.0, 7.0),
+			"life": randf_range(0.24, 0.54), "max": 0.54,
+			"c": color, "s": size * randf_range(0.6, 1.45), "k": kind,
+			"rot": randf() * TAU, "spin": randf_range(-8.0, 8.0),
 		})
 	queue_redraw()
 
@@ -34,16 +36,29 @@ func ring(pos: Vector2, color: Color, r0: float, r1: float, dur: float, width: f
 	queue_redraw()
 
 
+func pop_text(pos: Vector2, text: String, color: Color, size := 13) -> void:
+	if Balance.low_power() and pops.size() >= 8:
+		return
+	if pops.size() >= MAX_POPS:
+		pops.remove_at(0)
+	pops.append({"p": pos + Vector2(randf_range(-8.0, 8.0), -10.0), "t": text, "c": color, "s": size, "life": 0.65, "max": 0.65})
+	queue_redraw()
+
+
 func tick(dt: float) -> void:
+	if parts.is_empty() and rings.is_empty() and pops.is_empty():
+		return
+	var drag := maxf(0.0, 1.0 - 3.2 * dt)
 	var i := parts.size() - 1
 	while i >= 0:
 		var p: Dictionary = parts[i]
 		p["life"] = float(p["life"]) - dt
 		if float(p["life"]) <= 0.0:
-			parts.remove_at(i)
+			parts[i] = parts[parts.size() - 1]
+			parts.pop_back()
 		else:
 			p["p"] = p["p"] + p["v"] * dt
-			p["v"] = p["v"] * maxf(0.0, 1.0 - 3.2 * dt)
+			p["v"] = p["v"] * drag
 			p["rot"] = float(p["rot"]) + float(p["spin"]) * dt
 		i -= 1
 	i = rings.size() - 1
@@ -51,7 +66,18 @@ func tick(dt: float) -> void:
 		var r: Dictionary = rings[i]
 		r["life"] = float(r["life"]) - dt
 		if float(r["life"]) <= 0.0:
-			rings.remove_at(i)
+			rings[i] = rings[rings.size() - 1]
+			rings.pop_back()
+		i -= 1
+	i = pops.size() - 1
+	while i >= 0:
+		var pop: Dictionary = pops[i]
+		pop["life"] = float(pop["life"]) - dt
+		if float(pop["life"]) <= 0.0:
+			pops[i] = pops[pops.size() - 1]
+			pops.pop_back()
+		else:
+			pop["p"] = (pop["p"] as Vector2) + Vector2(0.0, -28.0 * dt)
 		i -= 1
 	queue_redraw()
 
@@ -59,6 +85,7 @@ func tick(dt: float) -> void:
 func clear_all() -> void:
 	parts.clear()
 	rings.clear()
+	pops.clear()
 	queue_redraw()
 
 
@@ -93,3 +120,8 @@ func _draw() -> void:
 		col.a *= (1.0 - t) * 0.9
 		var rad := lerpf(float(r["r0"]), float(r["r1"]), t)
 		draw_arc(r["p"], rad, 0.0, TAU, 44, col, float(r["w"]), true)
+	var font := UITheme.font("bold")
+	for pop in pops:
+		var a: float = clampf(float(pop["life"]) / float(pop["max"]), 0.0, 1.0)
+		var c: Color = pop["c"]
+		draw_string(font, pop["p"], str(pop["t"]), HORIZONTAL_ALIGNMENT_CENTER, -1, int(pop["s"]), Color(c.r, c.g, c.b, a))

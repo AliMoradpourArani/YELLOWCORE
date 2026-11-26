@@ -26,7 +26,9 @@ func _ready() -> void:
 	_streams["buy"] = _tone(620.0, 0.12, 0.22, 240.0, 0.0)
 	_streams["deny"] = _tone(180.0, 0.10, 0.18, -40.0, 0.0)
 	_streams["emp"] = _tone(90.0, 0.5, 0.40, -50.0, 0.5)
+	_streams["shield"] = _tone(310.0, 0.22, 0.26, 260.0, 0.15)
 	_streams["reactor_die"] = _tone(64.0, 1.45, 0.5, -34.0, 0.65)
+	_streams["type"] = _tone(1280.0, 0.022, 0.12, 180.0, 0.08)
 	_apply_bus()
 
 

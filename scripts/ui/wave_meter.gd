@@ -19,7 +19,9 @@ var _time := 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size = Vector2(180, 22)
+	# The meter stretches to whatever span the HUD gives it; a fixed minimum was
+	# what pushed the bar under the top-rail buttons on narrow screens.
+	custom_minimum_size = Vector2(0, 22)
 	resized.connect(queue_redraw)
 
 
