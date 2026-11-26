@@ -1,22 +1,14 @@
 extends Node
-## Leaderboard & Referral Invite service. Local-first: works offline and
-## hardens all remote HTTP payloads, authentication headers, rate limits,
-## and ?ref=CODE invite handling when an ArvanCloud Edge endpoint is connected.
+## Online Leaderboard & Referral Invite service connected to ArvanCloud Edge + Baserow.
+## Displays live online players fetched from the remote database without offline seeds or local leaderboard cache.
 
 const ENDPOINT := "https://yellowcore-api.arvanedge.ir"
-const PUBLIC_URL := "https://yellowcore.arvanedge.ir"
-const CACHE_PATH := "user://leaderboard_cache.json"
-const CACHE_TTL := 120.0
+const PUBLIC_URL := "https://yellowcore-api.arvanedge.ir"
+const REFRESH_TTL := 30.0
 const SUBMIT_COOLDOWN := 8.0
 const REFRESH_COOLDOWN := 5.0
 const MAX_BODY_BYTES := 262144
 const MAX_SCORE := 10000000
-
-const SEED := [
-	["آرش", 11800], ["نیلوفر", 9400], ["سینا", 8600], ["مهسا", 7200],
-	["کاوه", 6100], ["رها", 5200], ["پارسا", 4400], ["آوا", 3700],
-	["بردیا", 3100], ["ترانه", 2500],
-]
 
 signal updated
 
@@ -34,7 +26,6 @@ var _last_refresh_t := -100.0
 
 
 func _ready() -> void:
-	_load_cache()
 	_http = HTTPRequest.new()
 	_http.timeout = 8.0
 	_http.body_size_limit = MAX_BODY_BYTES
@@ -196,17 +187,10 @@ func _auth_headers() -> PackedStringArray:
 func entries() -> Array:
 	var list: Array = []
 	var my_code := Save.invite_code()
-	var remote_added := 0
 	for row in remote:
 		var row_code := str(row[2]) if row.size() >= 3 else ""
-		if row_code != "" and row_code == my_code:
-			continue
-		list.append({"name": str(row[0]), "score": int(row[1]), "me": false})
-		remote_added += 1
-	if not is_online() or remote_added == 0:
-		for row in SEED:
-			list.append({"name": str(row[0]), "score": int(row[1]), "me": false})
-	list.append({"name": str(Save.data.get("player_name", "بازیکن")), "score": Save.total_score(), "me": true})
+		var is_me := (row_code != "" and row_code == my_code)
+		list.append({"name": str(row[0]), "score": int(row[1]), "me": is_me, "code": row_code})
 	list.sort_custom(func(a, b): return int(a["score"]) > int(b["score"]))
 	var rank := 1
 	for row in list:
@@ -220,11 +204,15 @@ func top(n := 10) -> Array:
 
 
 func my_row() -> Dictionary:
-	var me := {"name": Save.data.get("player_name", "بازیکن"), "score": Save.total_score(), "me": true, "rank": 1}
 	for row in entries():
 		if row["me"]:
 			return row
-	return me
+	return {
+		"name": str(Save.data.get("player_name", "بازیکن")),
+		"score": Save.total_score(),
+		"me": true,
+		"rank": 0,
+	}
 
 
 ## Called at the end of a stage or rename; validates payload & enforces client cooldown.
@@ -249,13 +237,11 @@ func submit_if_better(score: int, force := false) -> void:
 
 func refresh(force := false) -> bool:
 	if not is_online():
-		fetched_at = Time.get_unix_time_from_system()
-		last_error = ""
-		return true
+		return false
 	var now := Time.get_unix_time_from_system()
 	if force and now - _last_refresh_t < REFRESH_COOLDOWN:
 		return false
-	if not force and fetched_at > 0.0 and now - fetched_at < CACHE_TTL:
+	if not force and fetched_at > 0.0 and now - fetched_at < REFRESH_TTL:
 		return true
 	_last_refresh_t = now
 	last_error = ""
@@ -319,41 +305,5 @@ func _on_http_done(_result: int, response_code: int, _headers: PackedStringArray
 		if remote.size() >= 100:
 			break
 	fetched_at = Time.get_unix_time_from_system()
-	_save_cache()
 	updated.emit()
 	_drain_queue()
-
-
-func _save_cache() -> void:
-	var packed := []
-	for row in remote:
-		var item := {"name": str(row[0]), "score": int(row[1])}
-		if row.size() >= 3 and str(row[2]) != "":
-			item["code"] = str(row[2])
-		packed.append(item)
-	var f := FileAccess.open(CACHE_PATH, FileAccess.WRITE)
-	if f == null:
-		return
-	f.store_string(JSON.stringify({"entries": packed}))
-	f.close()
-
-
-func _load_cache() -> void:
-	if not FileAccess.file_exists(CACHE_PATH):
-		return
-	var f := FileAccess.open(CACHE_PATH, FileAccess.READ)
-	if f == null or f.get_length() > MAX_BODY_BYTES:
-		return
-	var txt := f.get_as_text()
-	f.close()
-	var parsed: Variant = JSON.parse_string(txt)
-	if typeof(parsed) != TYPE_DICTIONARY or typeof(parsed.get("entries")) != TYPE_ARRAY:
-		return
-	for row in parsed["entries"]:
-		if typeof(row) == TYPE_DICTIONARY and row.has("name") and row.has("score"):
-			var safe_name := Save.sanitize_name(str(row["name"]))
-			if safe_name != "":
-				var code := str(row.get("code", "")).strip_edges().to_upper()
-				remote.append([safe_name, clampi(int(row["score"]), 0, MAX_SCORE), code])
-		if remote.size() >= 100:
-			break

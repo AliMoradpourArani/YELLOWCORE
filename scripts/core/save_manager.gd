@@ -436,9 +436,6 @@ func wipe_all_and_restart() -> void:
 	if not test_mode:
 		if FileAccess.file_exists(PATH):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
-		var cache_p := "user://leaderboard_cache.json"
-		if FileAccess.file_exists(cache_p):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(cache_p))
 	_ensure_identity()
 	save_game()
 

@@ -192,9 +192,10 @@ func _ease_in(t: float) -> float:
 func _draw() -> void:
 	if not active or done:
 		return
-	var start_x := (arena_rect.position.x - 130.0) if arena_rect.size.x > 0.0 else (reactor_pos.x - 380.0)
-	var exit_x := (arena_rect.end.x + 150.0) if arena_rect.size.x > 0.0 else (reactor_pos.x + 380.0)
-	var park_pos := reactor_pos + Vector2(-78.0, 14.0)
+	var ws := clampf((arena_rect.size.y if arena_rect.size.y > 0.0 else 720.0) / 720.0, 0.72, 2.4)
+	var start_x := (arena_rect.position.x - 130.0 * ws) if arena_rect.size.x > 0.0 else (reactor_pos.x - 380.0 * ws)
+	var exit_x := (arena_rect.end.x + 150.0 * ws) if arena_rect.size.x > 0.0 else (reactor_pos.x + 380.0 * ws)
+	var park_pos := reactor_pos + Vector2(-78.0, 14.0) * ws
 
 	# 1. Empty Containment Unit glow / install flash around core
 	if not core_installed:

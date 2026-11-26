@@ -71,6 +71,7 @@ var _last_bottom := 0.0
 
 var endless_mode := false
 var endless_wave := 0
+var world_scale := 1.0
 var _run_start_best := 0
 var _near_miss_msg := ""
 var _streak_kills := 0
@@ -300,8 +301,26 @@ func _recalc_arena() -> void:
 	if playfield != null:
 		playfield.position = -arena.position
 	reactor.position = arena.get_center()
-	reactor.radius = Balance.REACTOR_RADIUS
+	var old_ws := world_scale
+	var ref_side := minf(w, h)
+	if w > 0.0 and h > w * 1.05:
+		ref_side = sqrt(w * h)
+	world_scale = Stats.world_scale_for_ref(ref_side)
+	reactor.world_scale = world_scale
+	reactor.radius = Balance.REACTOR_RADIUS * world_scale
 	bullets.arena = arena
+	bullets.world_scale = world_scale
+	fx.world_scale = world_scale
+	if not is_equal_approx(old_ws, world_scale) and old_ws > 0.0:
+		var ratio := world_scale / old_ws
+		for e in enemies:
+			if is_instance_valid(e) and not e.dead:
+				e.position = reactor.position + (e.position - reactor.position) * ratio
+				e.sync_scale(world_scale)
+	else:
+		for e in enemies:
+			if is_instance_valid(e) and not e.dead:
+				e.sync_scale(world_scale)
 	if cam != null and not intro_playing:
 		cam.position = vs * 0.5
 		cam.zoom = Vector2.ONE
@@ -565,14 +584,15 @@ func _spawn_emp_swarm() -> void:
 	# Concentrated wave cluster so the player sees the power of the newly unlocked Bomb
 	var ang := -PI * 0.25
 	var center_edge: Vector2 = (reactor.position as Vector2) + Vector2(cos(ang), sin(ang)) * (minf(arena.size.x, arena.size.y) * 0.42)
+	var ws := world_scale
 	for i in 7:
 		var spec := Balance.enemy_spec("red" if i % 2 == 0 else "yellow", stage, wave)
 		var e := Enemy.new()
 		e.setup(spec, self)
-		var spread := Vector2(randf_range(-24.0, 24.0), randf_range(-24.0, 24.0))
+		var spread := Vector2(randf_range(-24.0 * ws, 24.0 * ws), randf_range(-24.0 * ws, 24.0 * ws))
 		e.position = Vector2(
-			clampf(center_edge.x + spread.x, arena.position.x + 18.0, arena.end.x - 18.0),
-			clampf(center_edge.y + spread.y, arena.position.y + 18.0, arena.end.y - 18.0)
+			clampf(center_edge.x + spread.x, arena.position.x + 18.0 * ws, arena.end.x - 18.0 * ws),
+			clampf(center_edge.y + spread.y, arena.position.y + 18.0 * ws, arena.end.y - 18.0 * ws)
 		)
 		enemy_layer.add_child(e)
 		enemies.append(e)
@@ -829,7 +849,8 @@ func _spawn(id: String) -> void:
 
 
 func _spawn_point() -> Vector2:
-	var inset := 30.0
+	var inset := 30.0 * world_scale
+	inset = minf(inset, minf(arena.size.x, arena.size.y) * 0.25)
 	match randi() % 4:
 		0:
 			return Vector2(randf_range(arena.position.x + inset, arena.end.x - inset), arena.position.y + inset)

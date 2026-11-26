@@ -340,44 +340,48 @@ static func leaderboard(parent: Control) -> void:
 			return
 		for c in list.get_children():
 			c.queue_free()
-		for row in Board.top(10):
-			list.add_child(_score_row(row))
+		var rows := Board.top(10)
+		if rows.is_empty():
+			var empty_msg := "در حال دریافت جدول امتیازات آنلاین..." if Board.busy else ("خطا در اتصال به سرور آنلاین — لطفاً اینترنت را بررسی کنید." if Board.last_error != "" else "هنوز امتیازی در جدول آنلاین ثبت نشده است.")
+			var elbl := UIKit.label(empty_msg, 13, UITheme.MUTED)
+			elbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			list.add_child(elbl)
+		else:
+			for row in rows:
+				list.add_child(_score_row(row))
 		for c in me_slot.get_children():
 			c.queue_free()
 		me_slot.add_child(_score_row(Board.my_row()))
 		if is_instance_valid(cnt_lbl):
 			cnt_lbl.text = "دعوت‌ها: %s (%s+ اعتبار)" % [UITheme.fa(int(Save.data.get("referrals_count", 0))), UITheme.fa(int(Save.data.get("referral_credits", 0)))]
 		if is_instance_valid(online_lbl):
-			if not Board.is_online():
-				online_lbl.text = "حالت آفلاین — امتیازها روی همین دستگاه ذخیره می‌شوند."
-			elif Board.busy:
-				online_lbl.text = "در حال همگام‌سازی با سرور..."
+			if Board.busy:
+				online_lbl.text = "در حال دریافت امتیازات از پایگاه‌دادهٔ آنلاین..."
 			elif Board.last_error != "":
-				online_lbl.text = "سرور موقتاً در دسترس نیست — نمایش رتبه‌بندی محلی."
-			else:
+				online_lbl.text = "سرور آنلاین در دسترس نیست — دکمهٔ به‌روزرسانی را بزنید."
+			elif Board.fetched_at > 0.0:
 				online_lbl.text = "متصل به جدول امتیازات آنلاین"
+			else:
+				online_lbl.text = "آمادهٔ دریافت جدول امتیازات آنلاین"
 	rebuild_board.call()
 
-	if not Board.is_online():
-		body.add_child(online_lbl)
-	else:
-		body.add_child(online_lbl)
-		body.add_child(UIKit.btn("به‌روزرسانی و دریافت پاداش دعوت", func():
-			Snd.play("click")
-			Board.refresh(true)
-			Board.sync_referrals()
-			rebuild_board.call()
-		, false, 40))
-		if not Save.test_mode:
-			var on_upd := func(): rebuild_board.call()
-			Board.updated.connect(on_upd)
-			d["root"].tree_exiting.connect(func():
-				if Board.updated.is_connected(on_upd):
-					Board.updated.disconnect(on_upd)
-			)
-			Board.refresh()
-			Board.sync_referrals()
-			rebuild_board.call()
+	body.add_child(online_lbl)
+	body.add_child(UIKit.btn("به‌روزرسانی و دریافت پاداش دعوت", func():
+		Snd.play("click")
+		Board.refresh(true)
+		Board.sync_referrals()
+		rebuild_board.call()
+	, false, 40))
+	if not Save.test_mode:
+		var on_upd := func(): rebuild_board.call()
+		Board.updated.connect(on_upd)
+		d["root"].tree_exiting.connect(func():
+			if Board.updated.is_connected(on_upd):
+				Board.updated.disconnect(on_upd)
+		)
+		Board.refresh()
+		Board.sync_referrals()
+		rebuild_board.call()
 
 
 static func _score_row(row: Dictionary) -> Control:
@@ -399,7 +403,8 @@ static func _score_row(row: Dictionary) -> Control:
 	if medal:
 		var icon_px := 24.0 if rank_n == 1 else 19.0
 		h.add_child(UIKit.glyph("medal", accent, icon_px, 2.2))
-	var rank := UIKit.label(UITheme.fa(rank_n), 15 if rank_n == 1 else 13, accent if medal or me else UITheme.MUTED, "bold" if rank_n == 1 else "semi")
+	var rank_txt := UITheme.fa(rank_n) if rank_n > 0 else "—"
+	var rank := UIKit.label(rank_txt, 15 if rank_n == 1 else 13, accent if medal or me else UITheme.MUTED, "bold" if rank_n == 1 else "semi")
 	rank.custom_minimum_size = Vector2(26, 0)
 	rank.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	h.add_child(rank)

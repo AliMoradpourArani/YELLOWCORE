@@ -19,9 +19,13 @@ var display_name := ""
 var shape := "square"
 var color := Color.RED
 var radius := 16.0
+var base_radius := 16.0
 var hp := 10.0
 var max_hp := 10.0
 var speed := 50.0
+var base_speed := 50.0
+var stop_frac := 0.65
+var flank_trigger_frac := 0.85
 var damage := 5.0
 var attack_interval := 1.0
 var attack_timer := 0.0
@@ -85,10 +89,13 @@ func setup(spec: Dictionary, g) -> void:
 	display_name = str(spec.get("name", ""))
 	shape = str(spec.get("shape", "square"))
 	color = spec.get("color", Color.RED)
-	radius = float(spec.get("radius", spec.get("size", 16.0)))
+	base_radius = float(spec.get("radius", spec.get("size", 16.0)))
+	base_speed = float(spec.get("speed", 50.0))
+	var ws := _ws()
+	radius = base_radius * ws
 	hp = float(spec.get("hp", 10.0))
 	max_hp = float(spec.get("max_hp", hp))
-	speed = float(spec.get("speed", 50.0))
+	speed = base_speed * ws
 	damage = float(spec.get("damage", 5.0))
 	attack_interval = float(spec.get("interval", 1.0))
 	attack_timer = attack_interval * 0.6
@@ -120,19 +127,36 @@ func setup(spec: Dictionary, g) -> void:
 
 	if ranged:
 		var rr := _core_range()
-		var frac := randf_range(Balance.TRIANGLE_STOP_MIN_FRAC, Balance.TRIANGLE_STOP_MAX_FRAC)
+		stop_frac = randf_range(Balance.TRIANGLE_STOP_MIN_FRAC, Balance.TRIANGLE_STOP_MAX_FRAC)
 		if spec.has("stop_frac"):
-			frac = float(spec["stop_frac"])
+			stop_frac = float(spec["stop_frac"])
 		# Always strictly inside the turret's range: a triangle that stops
 		# outside it could never be shot, and could never legally fire either.
-		stop_dist = clampf(rr * frac, 36.0, rr * 0.90)
+		stop_dist = clampf(rr * stop_frac, 36.0 * ws, rr * 0.90)
 	elif shape == "circle":
 		flank_uses = 2 if is_boss else 1
-		var frac := Balance.CIRCLE_BOSS_TRIGGER_FRAC if is_boss else Balance.CIRCLE_FLANK_TRIGGER_FRAC
-		flank_trigger = _core_range() * frac
+		flank_trigger_frac = Balance.CIRCLE_BOSS_TRIGGER_FRAC if is_boss else Balance.CIRCLE_FLANK_TRIGGER_FRAC
+		flank_trigger = _core_range() * flank_trigger_frac
 
 	if is_boss and display_name == "":
 		display_name = "رئیس"
+
+
+func _ws() -> float:
+	if game != null and game.get("world_scale") != null:
+		return maxf(0.5, float(game.get("world_scale")))
+	return 1.0
+
+
+func sync_scale(ws: float) -> void:
+	radius = base_radius * ws
+	speed = base_speed * ws
+	var rr := _core_range()
+	if ranged:
+		stop_dist = clampf(rr * stop_frac, 36.0 * ws, rr * 0.90)
+	elif shape == "circle":
+		flank_trigger = rr * flank_trigger_frac
+	queue_redraw()
 
 
 func _core_range() -> float:
@@ -213,8 +237,9 @@ func try_dodge_bullet(b_pos: Vector2, b_dir: Vector2, b_r: float, bullet: Dictio
 		return true
 	if bool(bullet.get("dodge_checked", false)):
 		return false
+	var ws := _ws()
 	# Forward collision corridor sensor checks if this projectile will hit us
-	if not BulletLayer.segment_hits_circle(b_pos, b_pos + b_dir * 95.0, position, radius + b_r + 3.0):
+	if not BulletLayer.segment_hits_circle(b_pos, b_pos + b_dir * (95.0 * ws), position, radius + b_r + 3.0 * ws):
 		return false
 	bullet["dodge_checked"] = true
 	_dodge_counter += 1
@@ -230,7 +255,7 @@ func try_dodge_bullet(b_pos: Vector2, b_dir: Vector2, b_r: float, bullet: Dictio
 	# Agile perpendicular dodge movement out of the bullet's path
 	var perp := Vector2(-b_dir.y, b_dir.x)
 	var side := 1.0 if (_dodge_counter % 2 == 0) else -1.0
-	var dodge_dist := radius + (16.0 if is_boss else 14.0)
+	var dodge_dist := radius + (16.0 if is_boss else 14.0) * ws
 	var old_pos := position
 	var cand_a := position + perp * (side * dodge_dist)
 	var cand_b := position - perp * (side * dodge_dist)
@@ -239,11 +264,11 @@ func try_dodge_bullet(b_pos: Vector2, b_dir: Vector2, b_r: float, bullet: Dictio
 	if game != null:
 		var arena_rect: Rect2 = game.arena
 		if arena_rect.size.x > 0.0:
-			var safe := arena_rect.grow(-radius - 6.0)
+			var safe := arena_rect.grow(-radius - 6.0 * ws)
 			if safe.size.x > 0.0 and safe.size.y > 0.0 and not safe.has_point(cand_a) and safe.has_point(cand_b):
 				chosen = cand_b
 				chosen_dir = -perp * side
-	position = _clamp_to_arena(chosen, radius + 6.0)
+	position = _clamp_to_arena(chosen, radius + 6.0 * ws)
 	prev_pos = position
 	_dodge_dash_t = 0.16 if is_boss else 0.12
 	_dodge_vel = chosen_dir * speed * (2.6 if is_boss else 2.2)
@@ -305,10 +330,11 @@ func _tick_flank(dt: float, dist: float) -> bool:
 
 func _fire(dir: Vector2) -> void:
 	var spread := 0.13
+	var ws := _ws()
 	for i in volley:
 		var a := (float(i) - float(volley - 1) * 0.5) * spread
 		var d := dir.rotated(a)
-		game.bullets.fire_enemy(position + d * (radius + 4.0), d, shot_damage, Balance.ENEMY_BULLET_SPEED)
+		game.bullets.fire_enemy(position + d * (radius + 4.0 * ws), d, shot_damage, Balance.ENEMY_BULLET_SPEED * ws)
 	game.fx.ring(position, color, radius, radius * 1.5, 0.2, 1.5)
 	Snd.play("enemy_shoot", 0.05)
 

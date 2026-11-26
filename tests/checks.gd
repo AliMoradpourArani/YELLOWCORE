@@ -83,6 +83,8 @@ func _run() -> void:
 	_check(str(sp["url"]).contains("?ref=" + my_code) and str(sp["text"]).contains("۵۰"), "share payload embeds invite URL and reward text")
 	_check(Board.is_online(), "leaderboard endpoint is configured for online sync")
 	var saved_remote: Array = Board.remote.duplicate(true)
+	Board.remote = []
+	_check(Board.entries().is_empty(), "empty online leaderboard shows no offline seed bots")
 	Board.remote = [["خودم", 99999, my_code], ["رقیب واقعی", 7777, "YC-REAL1"]]
 	var live_rows := Board.entries()
 	var has_seed_bot := false
@@ -92,8 +94,23 @@ func _run() -> void:
 			has_seed_bot = true
 		if bool(lr["me"]):
 			my_count += 1
-	_check(not has_seed_bot and my_count == 1 and live_rows.size() == 2, "online remote entries suppress fake seed bots and deduplicate self row")
+	_check(not has_seed_bot and my_count == 1 and live_rows.size() == 2, "online remote entries suppress fake seed bots and mark self row")
 	Board.remote = saved_remote
+
+	# Verify proportional scaling invariants across 390x844 mobile, 1280x720 desktop, and 2560x1440 2.5K
+	var ref_mobile := Stats.reference_short_side(Vector2(390, 844))
+	var ref_hd := Stats.reference_short_side(Vector2(1280, 720))
+	var ref_25k := Stats.reference_short_side(Vector2(2560, 1440))
+	var ws_mobile := Stats.world_scale_for_ref(ref_mobile)
+	var ws_hd := Stats.world_scale_for_ref(ref_hd)
+	var ws_25k := Stats.world_scale_for_ref(ref_25k)
+	var rf := Stats.range_frac(0, 0, 0)
+	var trav_hd := (rf * ref_hd - Balance.REACTOR_RADIUS * ws_hd) / (float(Balance.ENEMIES["red"]["speed"]) * ws_hd)
+	var trav_25k := (rf * ref_25k - Balance.REACTOR_RADIUS * ws_25k) / (float(Balance.ENEMIES["red"]["speed"]) * ws_25k)
+	var trav_mob := (rf * ref_mobile - Balance.REACTOR_RADIUS * ws_mobile) / (float(Balance.ENEMIES["red"]["speed"]) * ws_mobile)
+	_check(is_equal_approx(ws_hd, 1.0), "720p viewport keeps exact canonical 1.0 world scale")
+	_check(ws_25k > 2.0 and absf(trav_25k - trav_hd) < 0.05, "2.5K display scales enemy speed/size so challenge traverse time matches 720p")
+	_check(ws_mobile < 1.0 and absf(trav_mob - trav_hd) < 0.05, "portrait mobile scales proportionally so traverse time stays balanced")
 
 	var raw := FileAccess.get_file_as_string(Save.PATH)
 	if raw != "":

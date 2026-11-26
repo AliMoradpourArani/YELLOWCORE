@@ -41,12 +41,20 @@ static func reference_arena(viewport: Vector2) -> Vector2:
 	return Vector2(minf(avail_w, h * 1.75), h)
 
 
-static func range_px(frac: float, viewport: Vector2) -> float:
+static func reference_short_side(viewport: Vector2) -> float:
 	var a := reference_arena(viewport)
 	var ref := minf(a.x, a.y)
 	if a.x > 0.0 and a.y > a.x * 1.05:
 		ref = sqrt(a.x * a.y)
-	return frac * ref
+	return maxf(120.0, ref)
+
+
+static func world_scale_for_ref(ref_px: float) -> float:
+	return clampf(ref_px / Balance.REF_ARENA_PX, 0.72, 3.0)
+
+
+static func range_px(frac: float, viewport: Vector2) -> float:
+	return frac * reference_short_side(viewport)
 
 
 # --- reactor --------------------------------------------------------------

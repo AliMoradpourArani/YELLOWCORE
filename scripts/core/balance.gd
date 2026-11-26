@@ -18,6 +18,7 @@ class_name Balance
 const ARENA_INSET := 26.0
 const ARENA_TOP := 92.0
 const ARENA_BOTTOM := 76.0
+const REF_ARENA_PX := 552.0
 const REACTOR_RADIUS := 20.0
 
 # --- Turret (The Tower Tier 1 baseline) ------------------------------------

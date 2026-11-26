@@ -9,6 +9,7 @@ class_name Reactor
 ## the target's angular size so point-blank enemies are still hit.
 
 var game
+var world_scale := 1.0
 var hp := 100.0
 var max_hp := 100.0
 var radius := 30.0
@@ -35,7 +36,7 @@ var _nova_phase := 0.0
 var _retarget_cd := 0.0
 var _enemies: Array = []
 
-## The barrel is drawn from the hub to `radius + MUZZLE_LEN`; the projectile must
+## The barrel is drawn from the hub to `radius + MUZZLE_LEN * world_scale`; the projectile must
 ## leave from that exact point, and the aim test must be measured there too.
 const MUZZLE_LEN := 9.0
 const AIM_TOLERANCE := 0.02
@@ -44,7 +45,7 @@ const RETARGET_INTERVAL := 0.45
 
 
 func muzzle_position() -> Vector2:
-	return position + aim * (radius + MUZZLE_LEN)
+	return position + aim * (radius + MUZZLE_LEN * world_scale)
 
 
 ## Direction from the reactor center to a point.
@@ -93,9 +94,9 @@ func tick(dt: float, enemies: Array) -> void:
 		var cur_d := position.distance_to(target.position)
 		# Only switch early if our locked target is still far out while another
 		# enemy has entered urgent close-threat range.
-		if cur_d > radius + 54.0:
+		if cur_d > radius + 54.0 * world_scale:
 			var urgent := _closest_in_range(enemies)
-			if urgent != null and urgent != target and position.distance_to(urgent.position) <= radius + 42.0:
+			if urgent != null and urgent != target and position.distance_to(urgent.position) <= radius + 42.0 * world_scale:
 				target = urgent
 
 	if target != null:
@@ -194,7 +195,7 @@ func _fire() -> void:
 	var dual_lvl := Save.card_level("dual_barrel")
 	if dual_lvl > 0 and dual_lvl < Balance.CARD_DUAL_MULT.size():
 		var rear_dir := -aim
-		var rear_muzzle := position + rear_dir * (radius + MUZZLE_LEN * 0.9)
+		var rear_muzzle := position + rear_dir * (radius + MUZZLE_LEN * 0.9 * world_scale)
 		game.bullets.fire_player(rear_muzzle, rear_dir, dmg * float(Balance.CARD_DUAL_MULT[dual_lvl]), is_crit)
 	Snd.play("shoot", 0.06)
 
@@ -208,7 +209,7 @@ func _fire_nova(lvl: int) -> void:
 	for i in bolts:
 		var a := _nova_phase + TAU * float(i) / float(bolts)
 		var d := Vector2(cos(a), sin(a))
-		game.bullets.fire_player(position + d * (radius + 6.0), d, dmg, false, true)
+		game.bullets.fire_player(position + d * (radius + 6.0 * world_scale), d, dmg, false, true)
 	if game != null and game.fx != null:
 		game.fx.ring(position, Color("#46d9d2"), radius * 0.9, range_px * 0.72, 0.42, 3.2)
 		game.fx.ring(position, UITheme.YELLOW, radius * 0.8, radius * 2.5, 0.28, 2.2)
@@ -283,24 +284,26 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, radius + 9.0 + 4.0 * charge_t, 0.0, TAU, 36, Color(0.28, 0.85, 0.96, 0.25 + 0.5 * charge_t), 2.0, true)
 
 	# --- 3. CORE PIPE / TURRET BARREL (drawn IN FRONT OF the health bar and body) ---
-	var kick := _recoil * 3.0
-	var tip := aim * (radius + MUZZLE_LEN - kick)
+	var ws := world_scale
+	var kick := _recoil * 3.0 * ws
+	var tip := aim * (radius + MUZZLE_LEN * ws - kick)
 	var barrel_base := aim * (radius * 0.20)
+	var lw := clampf(sqrt(ws), 0.85, 2.0)
 	if Save.card_level("dual_barrel") > 0:
-		var rear_tip := -aim * (radius + MUZZLE_LEN * 0.9 - kick * 0.7)
+		var rear_tip := -aim * (radius + MUZZLE_LEN * 0.9 * ws - kick * 0.7)
 		var rear_base := -aim * (radius * 0.20)
-		draw_line(rear_base, rear_tip, Color("#080d16"), 6.8, true)
-		draw_line(rear_base, rear_tip, Color("#46d9d2"), 3.2, true)
-		draw_circle(rear_tip, 2.6 + 2.5 * _muzzle, Color(0.55, 0.96, 1.0, 0.95))
+		draw_line(rear_base, rear_tip, Color("#080d16"), 6.8 * lw, true)
+		draw_line(rear_base, rear_tip, Color("#46d9d2"), 3.2 * lw, true)
+		draw_circle(rear_tip, (2.6 + 2.5 * _muzzle) * lw, Color(0.55, 0.96, 1.0, 0.95))
 	# Turret barrel dark outline
-	draw_line(barrel_base, tip, Color("#080d16"), 7.5, true)
+	draw_line(barrel_base, tip, Color("#080d16"), 7.5 * lw, true)
 	# Core pipe main line
-	draw_line(barrel_base, tip, Color(1.0, 0.82, 0.29), 3.8, true)
+	draw_line(barrel_base, tip, Color(1.0, 0.82, 0.29), 3.8 * lw, true)
 	# Turret pivot / hub in center
-	draw_circle(barrel_base, 4.6, Color("#080d16"))
-	draw_circle(barrel_base, 3.2, Color(1.0, 0.82, 0.29))
+	draw_circle(barrel_base, 4.6 * lw, Color("#080d16"))
+	draw_circle(barrel_base, 3.2 * lw, Color(1.0, 0.82, 0.29))
 	# Muzzle tip
-	draw_circle(tip, 3.2 + 3.0 * _muzzle, Color(1.0, 0.96, 0.80, 0.95))
+	draw_circle(tip, (3.2 + 3.0 * _muzzle) * lw, Color(1.0, 0.96, 0.80, 0.95))
 
 	if flash > 0.0:
 		draw_circle(Vector2.ZERO, radius, Color(1.0, 0.45, 0.45, 0.45 * flash))

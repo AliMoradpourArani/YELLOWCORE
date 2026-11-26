@@ -6,6 +6,7 @@ class_name BulletLayer
 
 var game
 var arena := Rect2()
+var world_scale := 1.0
 var bullets: Array = []
 
 
@@ -13,8 +14,8 @@ func fire_player(pos: Vector2, dir: Vector2, dmg: float, crit := false, nova := 
 	var ric_lvl := Save.card_level("ricochet") if can_ricochet else 0
 	var do_ric := ric_lvl > 0 and ric_lvl < Balance.CARD_RICOCHET_CHANCE.size() and randf() < float(Balance.CARD_RICOCHET_CHANCE[ric_lvl])
 	bullets.append({
-		"p": pos, "v": dir * Balance.BULLET_SPEED, "dmg": dmg,
-		"r": Balance.BULLET_RADIUS * (1.25 if crit else (0.9 if nova else 1.0)),
+		"p": pos, "v": dir * (Balance.BULLET_SPEED * world_scale), "dmg": dmg,
+		"r": (Balance.BULLET_RADIUS * world_scale) * (1.25 if crit else (0.9 if nova else 1.0)),
 		"friendly": true, "crit": crit, "nova": nova, "ricochet": do_ric,
 		"life": 2.2, "trail": [],
 	})
@@ -23,7 +24,7 @@ func fire_player(pos: Vector2, dir: Vector2, dmg: float, crit := false, nova := 
 func fire_enemy(pos: Vector2, dir: Vector2, dmg: float, spd := 300.0) -> void:
 	bullets.append({
 		"p": pos, "v": dir * spd, "dmg": dmg,
-		"r": 4.0, "friendly": false, "life": 4.0, "trail": [],
+		"r": 4.0 * world_scale, "friendly": false, "life": 4.0, "trail": [],
 	})
 
 
@@ -35,7 +36,7 @@ func clear_all() -> void:
 func tick(dt: float, enemies: Array, reactor_pos: Vector2, reactor_r: float) -> void:
 	if bullets.is_empty():
 		return
-	var bounds := arena.grow(80.0)
+	var bounds := arena.grow(80.0 * world_scale)
 	var i := bullets.size() - 1
 	while i >= 0:
 		var b: Dictionary = bullets[i]
@@ -66,7 +67,7 @@ func tick(dt: float, enemies: Array, reactor_pos: Vector2, reactor_r: float) -> 
 					var is_nova := bool(b.get("nova", false))
 					e.take_damage(float(b["dmg"]))
 					if not e.dead and e.has_method("apply_knockback"):
-						e.apply_knockback(bdir, Balance.KNOCKBACK_PX)
+						e.apply_knockback(bdir, Balance.KNOCKBACK_PX * world_scale)
 					if bool(b.get("ricochet", false)):
 						_try_ricochet(e, enemies, float(b["dmg"]) * Balance.CARD_RICOCHET_MULT)
 					if game != null:
@@ -99,7 +100,8 @@ static func segment_hits_circle(a: Vector2, b: Vector2, center: Vector2, r: floa
 
 func _try_ricochet(hit_enemy: Enemy, enemies: Array, dmg: float) -> void:
 	var best: Enemy = null
-	var best_d2 := 165.0 * 165.0
+	var rr := 165.0 * world_scale
+	var best_d2 := rr * rr
 	for other in enemies:
 		if not is_instance_valid(other) or other.dead or other == hit_enemy:
 			continue
@@ -109,9 +111,9 @@ func _try_ricochet(hit_enemy: Enemy, enemies: Array, dmg: float) -> void:
 			best = other
 	if best != null:
 		var dir := (best.position - hit_enemy.position).normalized()
-		fire_player(hit_enemy.position + dir * 6.0, dir, dmg, false, false, false)
+		fire_player(hit_enemy.position + dir * (6.0 * world_scale), dir, dmg, false, false, false)
 		if game != null and game.fx != null:
-			game.fx.ring(hit_enemy.position, Color("#46d9d2"), 4.0, 18.0, 0.2, 1.8)
+			game.fx.ring(hit_enemy.position, Color("#46d9d2"), 4.0 * world_scale, 18.0 * world_scale, 0.2, 1.8)
 
 
 func _draw() -> void:

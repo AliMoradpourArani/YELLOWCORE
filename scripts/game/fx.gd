@@ -6,6 +6,7 @@ class_name FxLayer
 var parts: Array = []
 var rings: Array = []
 var pops: Array = []
+var world_scale := 1.0
 
 const MAX_PARTS := 480
 const MAX_RINGS := 110
@@ -19,11 +20,11 @@ func burst(pos: Vector2, color: Color, count: int, size: float, kind: String) ->
 	count = mini(maxi(1, int(float(count) * Balance.fx_scale())), room)
 	for i in count:
 		var a := randf() * TAU
-		var spd := randf_range(45.0, 185.0)
+		var spd := randf_range(45.0, 185.0) * world_scale
 		parts.append({
 			"p": pos, "v": Vector2(cos(a), sin(a)) * spd,
 			"life": randf_range(0.24, 0.54), "max": 0.54,
-			"c": color, "s": size * randf_range(0.6, 1.45), "k": kind,
+			"c": color, "s": size * world_scale * randf_range(0.6, 1.45), "k": kind,
 			"rot": randf() * TAU, "spin": randf_range(-8.0, 8.0),
 		})
 	queue_redraw()
@@ -41,7 +42,7 @@ func pop_text(pos: Vector2, text: String, color: Color, size := 13) -> void:
 		return
 	if pops.size() >= MAX_POPS:
 		pops.remove_at(0)
-	pops.append({"p": pos + Vector2(randf_range(-8.0, 8.0), -10.0), "t": text, "c": color, "s": size, "life": 0.65, "max": 0.65})
+	pops.append({"p": pos + Vector2(randf_range(-8.0, 8.0), -10.0) * world_scale, "t": text, "c": color, "s": clampi(roundi(float(size) * sqrt(world_scale)), 11, 28), "life": 0.65, "max": 0.65})
 	queue_redraw()
 
 
@@ -77,7 +78,7 @@ func tick(dt: float) -> void:
 			pops[i] = pops[pops.size() - 1]
 			pops.pop_back()
 		else:
-			pop["p"] = (pop["p"] as Vector2) + Vector2(0.0, -28.0 * dt)
+			pop["p"] = (pop["p"] as Vector2) + Vector2(0.0, -28.0 * world_scale * dt)
 		i -= 1
 	queue_redraw()
 

@@ -208,9 +208,10 @@ async function handleRequest(request, runtimeEnv = null) {
       if (!isValidCode(refCode) || refCode === inviteCode) {
         return jsonResp({ error: 'invalid_referral' }, 400, origin);
       }
-      const dupRes = await baserowFetch(\`/api/database/rows/table/\${tableId}/?user_field_names=true&filter__Name__ends_with=\${encodeURIComponent(':' + inviteCode)}\`, {}, runtimeEnv);
-      const dup = dupRes.ok ? await dupRes.json() : { results: [] };
-      if ((dup.results || []).some(r => String(r.Name || '').startsWith('RF:'))) {
+      const dupRes = await baserowFetch(\`/api/database/rows/table/\${tableId}/?user_field_names=true&filter__Name__contains=\${encodeURIComponent(':' + inviteCode)}\`, {}, runtimeEnv);
+      if (!dupRes.ok) return jsonResp({ error: 'upstream_error' }, 502, origin);
+      const dup = await dupRes.json();
+      if ((dup.results || []).some(r => String(r.Name || '').startsWith('RF:') && String(r.Name || '').endsWith(':' + inviteCode))) {
         return jsonResp({ ok: false, duplicate: true }, 200, origin);
       }
       const rfKey = \`RF:\${refCode}:\${inviteCode}\`;
