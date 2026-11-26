@@ -48,10 +48,10 @@ func _ready() -> void:
 	add_child(_card)
 
 	var pad := MarginContainer.new()
-	pad.add_theme_constant_override("margin_left", UITheme.S4)
-	pad.add_theme_constant_override("margin_right", UITheme.S4)
-	pad.add_theme_constant_override("margin_top", UITheme.S3)
-	pad.add_theme_constant_override("margin_bottom", UITheme.S3)
+	pad.add_theme_constant_override("margin_left", 20)
+	pad.add_theme_constant_override("margin_right", 20)
+	pad.add_theme_constant_override("margin_top", 16)
+	pad.add_theme_constant_override("margin_bottom", 16)
 	_card.add_child(pad)
 
 	var vb := UIKit.col(UITheme.S2)

@@ -1,12 +1,14 @@
 /**
  * YELLOWCORE — ArvanCloud Edge Computing Worker + Baserow REST Proxy
  *
- * Environment Secrets required in ArvanCloud Edge Panel:
- *   BASEROW_TOKEN       -> Baserow Database Token (Read + Create + Update)
- *   BASEROW_SCORES_ID   -> Table ID for Leaderboard Scores
- *   BASEROW_REFS_ID     -> Table ID for Referrals
- *   BASEROW_BASE_URL    -> e.g. "https://api.baserow.io" (or self-hosted URL)
- *   ALLOWED_ORIGIN      -> e.g. "https://yellowcore.arvanedge.ir"
+ * Works seamlessly out-of-the-box with Baserow Table 1346818 (Name, Notes, Active).
+ * Store BASEROW_TOKEN exclusively in ArvanCloud Edge Environment Variables/Secrets.
+ *
+ * Expected Environment Variables:
+ *   BASEROW_TOKEN    -> Baserow Database Token
+ *   BASEROW_TABLE_ID -> "1346818"
+ *   BASEROW_BASE_URL -> "https://api.baserow.io"
+ *   ALLOWED_ORIGIN   -> "*" (or your custom domain once bound)
  */
 
 addEventListener('fetch', event => {
@@ -15,6 +17,15 @@ addEventListener('fetch', event => {
 
 const MAX_SCORE = 10000000;
 const REFERRAL_REWARD = 50;
+
+function envVar(name, fallback = '') {
+  try {
+    if (typeof globalThis !== 'undefined' && globalThis[name] !== undefined) {
+      return String(globalThis[name]);
+    }
+  } catch (_) {}
+  return fallback;
+}
 
 function jsonResp(body, status = 200, origin = '*', extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
@@ -42,27 +53,34 @@ function isValidCode(code) {
   return /^YC-[A-Z0-9]{4,9}$/.test(String(code || '').trim().toUpperCase());
 }
 
+function safeJsonParse(str) {
+  try { return JSON.parse(String(str || '')); } catch (_) { return null; }
+}
+
 async function baserowFetch(path, options = {}) {
-  const base = (typeof BASEROW_BASE_URL !== 'undefined' ? BASEROW_BASE_URL : 'https://api.baserow.io').replace(/\/$/, '');
+  const base = envVar('BASEROW_BASE_URL', 'https://api.baserow.io').replace(/\/$/, '');
+  const token = envVar('BASEROW_TOKEN', '');
   return fetch(`${base}${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Token ${BASEROW_TOKEN}`,
+      'Authorization': `Token ${token}`,
       ...(options.headers || {}),
     },
   });
 }
 
 async function handleRequest(request) {
-  const origin = typeof ALLOWED_ORIGIN !== 'undefined' ? ALLOWED_ORIGIN : '*';
+  const origin = envVar('ALLOWED_ORIGIN', '*');
+  const tableId = envVar('BASEROW_TABLE_ID', '1346818');
+
   if (request.method === 'OPTIONS') {
     return jsonResp({}, 204, origin);
   }
 
   const url = new URL(request.url);
   if (url.pathname === '/health') {
-    return jsonResp({ ok: true, service: 'yellowcore-edge' }, 200, origin);
+    return jsonResp({ ok: true, service: 'yellowcore-edge', table: tableId }, 200, origin);
   }
 
   const inviteCode = String(request.headers.get('X-Invite-Code') || '').trim().toUpperCase();
@@ -70,14 +88,19 @@ async function handleRequest(request) {
 
   try {
     if (request.method === 'GET' && url.pathname === '/top') {
-      const res = await baserowFetch(`/api/database/rows/table/${BASEROW_SCORES_ID}/?user_field_names=true&order_by=-Score&size=50`);
+      const res = await baserowFetch(`/api/database/rows/table/${tableId}/?user_field_names=true&filter__Name__contains=SC:&size=200`);
       if (!res.ok) return jsonResp({ error: 'upstream_error' }, 502, origin);
       const data = await res.json();
-      const entries = (data.results || []).map(r => ({
-        name: sanitizeName(r.Name),
-        score: Math.max(0, Math.min(MAX_SCORE, parseInt(r.Score || 0, 10) || 0)),
-      })).filter(r => r.name.length > 0);
-      return jsonResp({ entries }, 200, origin, { 'Cache-Control': 'public, max-age=30' });
+      const entries = [];
+      for (const r of (data.results || [])) {
+        const meta = safeJsonParse(r.Notes);
+        if (!meta || meta.t !== 'sc') continue;
+        const name = sanitizeName(meta.name);
+        const score = Math.max(0, Math.min(MAX_SCORE, parseInt(meta.score || 0, 10) || 0));
+        if (name) entries.push({ name, score });
+      }
+      entries.sort((a, b) => b.score - a.score);
+      return jsonResp({ entries: entries.slice(0, 50) }, 200, origin, { 'Cache-Control': 'public, max-age=30' });
     }
 
     if (request.method === 'POST' && url.pathname === '/score') {
@@ -91,24 +114,27 @@ async function handleRequest(request) {
         return jsonResp({ error: 'invalid_payload' }, 400, origin);
       }
 
-      const q = encodeURIComponent(inviteCode);
-      const existingRes = await baserowFetch(`/api/database/rows/table/${BASEROW_SCORES_ID}/?user_field_names=true&filter__InviteCode__equal=${q}`);
+      const keyName = `SC:${inviteCode}`;
+      const existingRes = await baserowFetch(`/api/database/rows/table/${tableId}/?user_field_names=true&filter__Name__equal=${encodeURIComponent(keyName)}`);
       const existing = existingRes.ok ? await existingRes.json() : { results: [] };
       const row = (existing.results || [])[0];
 
       if (row) {
-        if (row.ClientToken && row.ClientToken !== clientToken) {
+        const prev = safeJsonParse(row.Notes) || {};
+        if (prev.tok && prev.tok !== clientToken) {
           return jsonResp({ error: 'token_mismatch' }, 403, origin);
         }
-        const best = Math.max(score, parseInt(row.Score || 0, 10) || 0);
-        await baserowFetch(`/api/database/rows/table/${BASEROW_SCORES_ID}/${row.id}/?user_field_names=true`, {
+        const best = Math.max(score, parseInt(prev.score || 0, 10) || 0);
+        const notes = JSON.stringify({ t: 'sc', name, score: best, code: inviteCode, tok: clientToken });
+        await baserowFetch(`/api/database/rows/table/${tableId}/${row.id}/?user_field_names=true`, {
           method: 'PATCH',
-          body: JSON.stringify({ Name: name, Score: best }),
+          body: JSON.stringify({ Name: keyName, Notes: notes, Active: true }),
         });
       } else {
-        await baserowFetch(`/api/database/rows/table/${BASEROW_SCORES_ID}/?user_field_names=true`, {
+        const notes = JSON.stringify({ t: 'sc', name, score, code: inviteCode, tok: clientToken });
+        await baserowFetch(`/api/database/rows/table/${tableId}/?user_field_names=true`, {
           method: 'POST',
-          body: JSON.stringify({ InviteCode: inviteCode, ClientToken: clientToken, Name: name, Score: score }),
+          body: JSON.stringify({ Name: keyName, Notes: notes, Active: true }),
         });
       }
       return jsonResp({ ok: true }, 200, origin);
@@ -123,15 +149,16 @@ async function handleRequest(request) {
       if (!isValidCode(refCode) || refCode === inviteCode) {
         return jsonResp({ error: 'invalid_referral' }, 400, origin);
       }
-      const q = encodeURIComponent(inviteCode);
-      const dupRes = await baserowFetch(`/api/database/rows/table/${BASEROW_REFS_ID}/?user_field_names=true&filter__JoinerCode__equal=${q}`);
+      const dupRes = await baserowFetch(`/api/database/rows/table/${tableId}/?user_field_names=true&filter__Name__ends_with=${encodeURIComponent(':' + inviteCode)}`);
       const dup = dupRes.ok ? await dupRes.json() : { results: [] };
-      if ((dup.results || []).length > 0) {
+      if ((dup.results || []).some(r => String(r.Name || '').startsWith('RF:'))) {
         return jsonResp({ ok: false, duplicate: true }, 200, origin);
       }
-      await baserowFetch(`/api/database/rows/table/${BASEROW_REFS_ID}/?user_field_names=true`, {
+      const rfKey = `RF:${refCode}:${inviteCode}`;
+      const rfNotes = JSON.stringify({ t: 'rf', inviter: refCode, joiner: inviteCode, reward: REFERRAL_REWARD });
+      await baserowFetch(`/api/database/rows/table/${tableId}/?user_field_names=true`, {
         method: 'POST',
-        body: JSON.stringify({ InviterCode: refCode, JoinerCode: inviteCode, Redeemed: false, Reward: REFERRAL_REWARD }),
+        body: JSON.stringify({ Name: rfKey, Notes: rfNotes, Active: false }),
       });
       return jsonResp({ ok: true, invitee_reward: REFERRAL_REWARD }, 200, origin);
     }
@@ -140,15 +167,17 @@ async function handleRequest(request) {
       if (!isValidCode(inviteCode) || clientToken.length < 16) {
         return jsonResp({ error: 'unauthorized' }, 401, origin);
       }
-      const q = encodeURIComponent(inviteCode);
-      const res = await baserowFetch(`/api/database/rows/table/${BASEROW_REFS_ID}/?user_field_names=true&filter__InviterCode__equal=${q}&filter__Redeemed__boolean=false`);
+      const prefix = `RF:${inviteCode}:`;
+      const res = await baserowFetch(`/api/database/rows/table/${tableId}/?user_field_names=true&filter__Name__contains=${encodeURIComponent(prefix)}&filter__Active__boolean=false`);
       const data = res.ok ? await res.json() : { results: [] };
       const joined = [];
       for (const r of (data.results || [])) {
-        joined.push(r.JoinerCode);
-        await baserowFetch(`/api/database/rows/table/${BASEROW_REFS_ID}/${r.id}/?user_field_names=true`, {
+        const meta = safeJsonParse(r.Notes);
+        if (!meta || meta.t !== 'rf' || meta.inviter !== inviteCode) continue;
+        joined.push(meta.joiner);
+        await baserowFetch(`/api/database/rows/table/${tableId}/${r.id}/?user_field_names=true`, {
           method: 'PATCH',
-          body: JSON.stringify({ Redeemed: true }),
+          body: JSON.stringify({ Active: true }),
         });
       }
       return jsonResp({ joined_friends: joined }, 200, origin);

@@ -46,10 +46,10 @@ func _build_radio_ui() -> void:
 	_radio_panel.modulate.a = 0.0
 	_radio_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := UITheme.panel_sb(Color(0.04, 0.07, 0.12, 0.94), UITheme.RADIUS_MD, Color("#3fe07d"), 2)
-	sb.content_margin_left = 18
-	sb.content_margin_right = 18
-	sb.content_margin_top = 12
-	sb.content_margin_bottom = 12
+	sb.content_margin_left = 22
+	sb.content_margin_right = 22
+	sb.content_margin_top = 15
+	sb.content_margin_bottom = 15
 	_radio_panel.add_theme_stylebox_override("panel", sb)
 	root.add_child(_radio_panel)
 

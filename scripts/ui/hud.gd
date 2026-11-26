@@ -230,10 +230,10 @@ func _build_bottom() -> void:
 
 func _hp_panel_sb(border: Color) -> StyleBoxFlat:
 	var sb := UITheme.panel_sb(Color("#0a111c"), UITheme.RADIUS_SM, border, UITheme.BORDER)
-	sb.content_margin_left = UITheme.S3
-	sb.content_margin_right = UITheme.S3
-	sb.content_margin_top = UITheme.S1 + 4
-	sb.content_margin_bottom = UITheme.S1 + 4
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
 	return sb
 
 

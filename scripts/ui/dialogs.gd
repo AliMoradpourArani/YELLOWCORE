@@ -44,10 +44,10 @@ static func base(parent: Control, title_text: String, width := 560.0, dismissibl
 	center.add_child(panel)
 
 	var pad := MarginContainer.new()
-	pad.add_theme_constant_override("margin_left", 22)
-	pad.add_theme_constant_override("margin_right", 22)
-	pad.add_theme_constant_override("margin_top", 18)
-	pad.add_theme_constant_override("margin_bottom", 18)
+	pad.add_theme_constant_override("margin_left", 26)
+	pad.add_theme_constant_override("margin_right", 26)
+	pad.add_theme_constant_override("margin_top", 22)
+	pad.add_theme_constant_override("margin_bottom", 22)
 	panel.add_child(pad)
 
 	var vb := VBoxContainer.new()
@@ -517,18 +517,18 @@ static func stat_text(stat: String, value: float) -> String:
 
 
 const PERM_META := [
-	{"id": "damage", "tab": "attack", "name": "آسیب شلیک", "unit": "توان تخریب هر گلوله", "icon": "sword", "color": UITheme.DAMAGE},
-	{"id": "rate", "tab": "attack", "name": "سرعت شلیک", "unit": "شلیک در هر ثانیه", "icon": "arrow", "color": UITheme.RATE},
-	{"id": "range", "tab": "attack", "name": "برد شلیک", "unit": "شعاع هدف‌گیری هسته", "icon": "target", "color": UITheme.RANGE},
-	{"id": "crit", "tab": "attack", "name": "ضربهٔ مرگبار", "unit": "درصد شانس آسیب دوبرابر", "icon": "lightning", "color": UITheme.YELLOW},
+	{"id": "damage", "tab": "attack", "name": "آسیب شلیک", "unit": "قدرت هر گلوله", "icon": "sword", "color": UITheme.DAMAGE},
+	{"id": "rate", "tab": "attack", "name": "سرعت شلیک", "unit": "شلیک در ثانیه", "icon": "arrow", "color": UITheme.RATE},
+	{"id": "range", "tab": "attack", "name": "برد شلیک", "unit": "برد هدف‌گیری", "icon": "target", "color": UITheme.RANGE},
+	{"id": "crit", "tab": "attack", "name": "ضربهٔ مرگبار", "unit": "شانس دو برابر", "icon": "lightning", "color": UITheme.YELLOW},
 
-	{"id": "hp", "tab": "defense", "name": "جان هسته", "unit": "حداکثر مقاومت محفظه", "icon": "heart", "color": UITheme.HP},
-	{"id": "defense", "tab": "defense", "name": "زره حفاظتی", "unit": "کاهش مستقیم آسیب دشمن", "icon": "shield", "color": UITheme.CYAN},
-	{"id": "thorns", "tab": "defense", "name": "تیغ دفاعی", "unit": "درصد برگشت آسیب به مهاجم", "icon": "sword", "color": UITheme.RED},
-	{"id": "regen", "tab": "defense", "name": "بازسازی سلامت", "unit": "ترمیم تدریجی جان در ثانیه", "icon": "heart", "color": UITheme.REGEN},
+	{"id": "hp", "tab": "defense", "name": "جان هسته", "unit": "سقف سلامت هسته", "icon": "heart", "color": UITheme.HP},
+	{"id": "defense", "tab": "defense", "name": "زره حفاظتی", "unit": "کاهش ضربه دشمن", "icon": "shield", "color": UITheme.CYAN},
+	{"id": "thorns", "tab": "defense", "name": "تیغ دفاعی", "unit": "برگشت آسیب", "icon": "sword", "color": UITheme.RED},
+	{"id": "regen", "tab": "defense", "name": "بازسازی سلامت", "unit": "جان در ثانیه", "icon": "heart", "color": UITheme.REGEN},
 
-	{"id": "charge", "tab": "utility", "name": "شارژ اولیه", "unit": "شارژ آماده در شروع هر نبرد", "icon": "lightning", "color": UITheme.CHARGE},
-	{"id": "coins", "tab": "utility", "name": "ضریب اعتبار", "unit": "اعتبار بیشتر در پایان موج", "icon": "crown", "color": UITheme.CURRENCY},
+	{"id": "charge", "tab": "utility", "name": "شارژ اولیه", "unit": "شارژ شروع نبرد", "icon": "lightning", "color": UITheme.CHARGE},
+	{"id": "coins", "tab": "utility", "name": "ضریب اعتبار", "unit": "افزایش اعتبار", "icon": "crown", "color": UITheme.CURRENCY},
 ]
 
 
@@ -640,10 +640,10 @@ static func permanent_upgrades(parent: Control, game = null, on_close := Callabl
 
 		var p := PanelContainer.new()
 		var sb := UITheme.panel_sb(UITheme.PANEL_2, UITheme.RADIUS_SM, UITheme.LINE, UITheme.BORDER)
-		sb.content_margin_left = UITheme.S3
-		sb.content_margin_right = UITheme.S3
-		sb.content_margin_top = UITheme.S2
-		sb.content_margin_bottom = UITheme.S2
+		sb.content_margin_left = 16
+		sb.content_margin_right = 16
+		sb.content_margin_top = 11
+		sb.content_margin_bottom = 11
 		p.add_theme_stylebox_override("panel", sb)
 
 		var h := UIKit.row(UITheme.S2 if narrow else UITheme.S3)
@@ -910,4 +910,3 @@ static func about_us(parent: Control) -> void:
 	tg_row.add_child(UIKit.label("تلگرام: Sanjabism", 14, UITheme.TEXT, "semi"))
 	tg_btn.add_child(tg_row)
 	body.add_child(tg_btn)
-

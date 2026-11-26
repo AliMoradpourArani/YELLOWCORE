@@ -193,10 +193,10 @@ static func button_sb(state: String) -> StyleBoxFlat:
 		"disabled":
 			sb.bg_color = Color("#0d141f")
 			sb.border_color = Color("#1b2636")
-	sb.content_margin_left = 16.0
-	sb.content_margin_right = 16.0
-	sb.content_margin_top = 10.0
-	sb.content_margin_bottom = 10.0
+	sb.content_margin_left = 20.0
+	sb.content_margin_right = 20.0
+	sb.content_margin_top = 11.0
+	sb.content_margin_bottom = 11.0
 	return sb
 
 
@@ -211,10 +211,10 @@ static func primary_sb(state: String) -> StyleBoxFlat:
 		"disabled":
 			sb.bg_color = Color("#3a3524")
 			sb.border_color = Color("#4a4430")
-	sb.content_margin_left = 18.0
-	sb.content_margin_right = 18.0
-	sb.content_margin_top = 10.0
-	sb.content_margin_bottom = 10.0
+	sb.content_margin_left = 20.0
+	sb.content_margin_right = 20.0
+	sb.content_margin_top = 11.0
+	sb.content_margin_bottom = 11.0
 	return sb
 
 
@@ -229,19 +229,19 @@ static func focus_sb() -> StyleBoxFlat:
 
 static func pill_sb(accent: Color) -> StyleBoxFlat:
 	var sb := panel_sb(Color(0.043, 0.071, 0.106, 0.92), RADIUS_SM, Color(accent.r, accent.g, accent.b, 0.30), BORDER)
-	sb.content_margin_left = 10.0
-	sb.content_margin_right = 12.0
-	sb.content_margin_top = 6.0
-	sb.content_margin_bottom = 6.0
+	sb.content_margin_left = 14.0
+	sb.content_margin_right = 14.0
+	sb.content_margin_top = 7.0
+	sb.content_margin_bottom = 7.0
 	return sb
 
 
 static func card_sb(accent: Color, selected: bool) -> StyleBoxFlat:
 	var sb := panel_sb(Color("#121b29") if not selected else Color("#1a2536"), RADIUS_LG, Color(accent.r, accent.g, accent.b, 0.85 if selected else 0.28), 2 if selected else BORDER)
-	sb.content_margin_left = 16.0
-	sb.content_margin_right = 16.0
-	sb.content_margin_top = 16.0
-	sb.content_margin_bottom = 16.0
+	sb.content_margin_left = 18.0
+	sb.content_margin_right = 18.0
+	sb.content_margin_top = 18.0
+	sb.content_margin_bottom = 18.0
 	return sb
 
 

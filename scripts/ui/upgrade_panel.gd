@@ -185,8 +185,8 @@ func _build_box(meta: Dictionary) -> Control:
 
 	var pad := MarginContainer.new()
 	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	pad.add_theme_constant_override("margin_left", UITheme.S2)
-	pad.add_theme_constant_override("margin_right", UITheme.S2)
+	pad.add_theme_constant_override("margin_left", UITheme.S3)
+	pad.add_theme_constant_override("margin_right", UITheme.S3)
 	pad.add_theme_constant_override("margin_top", UITheme.S2)
 	pad.add_theme_constant_override("margin_bottom", UITheme.S2)
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
