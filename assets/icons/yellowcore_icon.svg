@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="50%" r="58%">
+      <stop offset="0%" stop-color="#14243b"/>
+      <stop offset="65%" stop-color="#09111d"/>
+      <stop offset="100%" stop-color="#060a12"/>
+    </radialGradient>
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff8d6" stop-opacity="0.95"/>
+      <stop offset="40%" stop-color="#ffd24a" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#ff9f1c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hexFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#111d30"/>
+      <stop offset="100%" stop-color="#0a121f"/>
+    </linearGradient>
+    <linearGradient id="barrelGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffd24a"/>
+      <stop offset="80%" stop-color="#ffe680"/>
+      <stop offset="100%" stop-color="#fff7cc"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded obsidian base -->
+  <rect width="512" height="512" rx="108" fill="url(#bgGlow)"/>
+  <rect x="10" y="10" width="492" height="492" rx="100" fill="none" stroke="#1c304b" stroke-width="3"/>
+
+  <!-- Precision range reticle + diagonal gold ticks -->
+  <circle cx="256" cy="256" r="204" fill="none" stroke="#46d9d2" stroke-width="4" stroke-dasharray="16 14" opacity="0.45"/>
+  <line x1="112" y1="112" x2="132" y2="132" stroke="#ffd24a" stroke-width="4.5" stroke-linecap="round" opacity="0.6"/>
+  <line x1="400" y1="112" x2="380" y2="132" stroke="#ffd24a" stroke-width="4.5" stroke-linecap="round" opacity="0.6"/>
+  <line x1="112" y1="400" x2="132" y2="380" stroke="#ffd24a" stroke-width="4.5" stroke-linecap="round" opacity="0.6"/>
+  <line x1="400" y1="400" x2="380" y2="380" stroke="#ffd24a" stroke-width="4.5" stroke-linecap="round" opacity="0.6"/>
+
+  <!-- Outer HP shield arc + soft cyan halo -->
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#0c1524" stroke-width="14"/>
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#46d9d2" stroke-width="15" stroke-linecap="round"
+          stroke-dasharray="840 1100" transform="rotate(-90 256 256)" opacity="0.22"/>
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#46d9d2" stroke-width="9" stroke-linecap="round"
+          stroke-dasharray="840 1100" transform="rotate(-90 256 256)" opacity="0.95"/>
+
+  <!-- Hexagon reactor shell + cyan halo -->
+  <polygon points="256,112 380.7,184 380.7,328 256,400 131.3,328 131.3,184"
+           fill="none" stroke="#4de8e0" stroke-width="16" stroke-linejoin="round" opacity="0.18"/>
+  <polygon points="256,112 380.7,184 380.7,328 256,400 131.3,328 131.3,184"
+           fill="url(#hexFill)" stroke="#4de8e0" stroke-width="8" stroke-linejoin="round"/>
+
+  <!-- Inner energy chamber -->
+  <polygon points="256,166 334,211 334,301 256,346 178,301 178,211"
+           fill="#ffd24a" fill-opacity="0.17" stroke="#ffd24a" stroke-width="5.5" stroke-linejoin="round"/>
+
+  <!-- Core radial aura -->
+  <circle cx="256" cy="256" r="88" fill="url(#coreGlow)"/>
+
+  <!-- Turret barrel aimed upper-right (-32 deg) -->
+  <g transform="rotate(-32 256 256)">
+    <rect x="276" y="236" width="150" height="40" rx="20" fill="#070c15"/>
+    <rect x="280" y="241" width="142" height="30" rx="15" fill="#ffd24a" opacity="0.25"/>
+    <rect x="280" y="245" width="136" height="22" rx="11" fill="url(#barrelGrad)"/>
+    <circle cx="416" cy="256" r="24" fill="#ffd24a" opacity="0.28"/>
+    <circle cx="416" cy="256" r="15" fill="#fff7d6"/>
+  </g>
+
+  <!-- Central hub & luminous yellow core -->
+  <circle cx="256" cy="256" r="35" fill="#080e18" stroke="#ffd24a" stroke-width="5.5"/>
+  <circle cx="256" cy="256" r="22" fill="#ffd24a"/>
+  <circle cx="256" cy="256" r="11" fill="#fff9e2"/>
+</svg>

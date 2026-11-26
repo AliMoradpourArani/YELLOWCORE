@@ -11,20 +11,35 @@
  *   ALLOWED_ORIGIN   -> "*" (or your custom domain once bound)
  */
 
-addEventListener('fetch', event => {
-  event.respondWith(handleRequest(event.request));
-});
+const DEFAULT_ENV = {
+  BASEROW_TOKEN: '',
+  BASEROW_TABLE_ID: '1346818',
+  BASEROW_BASE_URL: 'https://api.baserow.io',
+  ALLOWED_ORIGIN: '*',
+};
+
+if (typeof addEventListener === 'function') {
+  addEventListener('fetch', event => {
+    event.respondWith(handleRequest(event.request, event.env));
+  });
+}
 
 const MAX_SCORE = 10000000;
 const REFERRAL_REWARD = 50;
 
-function envVar(name, fallback = '') {
+function envVar(name, runtimeEnv = null) {
   try {
-    if (typeof globalThis !== 'undefined' && globalThis[name] !== undefined) {
+    if (runtimeEnv && runtimeEnv[name] !== undefined && runtimeEnv[name] !== '') {
+      return String(runtimeEnv[name]);
+    }
+    if (typeof process !== 'undefined' && process && process.env && process.env[name]) {
+      return String(process.env[name]);
+    }
+    if (typeof globalThis !== 'undefined' && globalThis[name] !== undefined && globalThis[name] !== '') {
       return String(globalThis[name]);
     }
   } catch (_) {}
-  return fallback;
+  return DEFAULT_ENV[name] !== undefined ? String(DEFAULT_ENV[name]) : '';
 }
 
 function jsonResp(body, status = 200, origin = '*', extraHeaders = {}) {
@@ -57,9 +72,9 @@ function safeJsonParse(str) {
   try { return JSON.parse(String(str || '')); } catch (_) { return null; }
 }
 
-async function baserowFetch(path, options = {}) {
-  const base = envVar('BASEROW_BASE_URL', 'https://api.baserow.io').replace(/\/$/, '');
-  const token = envVar('BASEROW_TOKEN', '');
+async function baserowFetch(path, options = {}, runtimeEnv = null) {
+  const base = envVar('BASEROW_BASE_URL', runtimeEnv).replace(/\/$/, '');
+  const token = envVar('BASEROW_TOKEN', runtimeEnv);
   return fetch(`${base}${path}`, {
     ...options,
     headers: {
@@ -70,17 +85,27 @@ async function baserowFetch(path, options = {}) {
   });
 }
 
-async function handleRequest(request) {
-  const origin = envVar('ALLOWED_ORIGIN', '*');
-  const tableId = envVar('BASEROW_TABLE_ID', '1346818');
+async function handleRequest(request, runtimeEnv = null) {
+  const origin = envVar('ALLOWED_ORIGIN', runtimeEnv);
+  const tableId = envVar('BASEROW_TABLE_ID', runtimeEnv);
+  const hasToken = envVar('BASEROW_TOKEN', runtimeEnv).length > 0;
 
   if (request.method === 'OPTIONS') {
     return jsonResp({}, 204, origin);
   }
 
   const url = new URL(request.url);
-  if (url.pathname === '/health') {
-    return jsonResp({ ok: true, service: 'yellowcore-edge', table: tableId }, 200, origin);
+  if (url.pathname === '/' || url.pathname === '/health') {
+    return jsonResp({
+      ok: true,
+      service: 'yellowcore-edge',
+      table: tableId,
+      configured: hasToken,
+      routes: ['/health', '/top', '/score', '/referral/claim', '/referral/status'],
+    }, 200, origin);
+  }
+  if (!hasToken) {
+    return jsonResp({ error: 'missing_baserow_token' }, 503, origin);
   }
 
   const inviteCode = String(request.headers.get('X-Invite-Code') || '').trim().toUpperCase();
@@ -88,7 +113,7 @@ async function handleRequest(request) {
 
   try {
     if (request.method === 'GET' && url.pathname === '/top') {
-      const res = await baserowFetch(`/api/database/rows/table/${tableId}/?user_field_names=true&filter__Name__contains=SC:&size=200`);
+      const res = await baserowFetch(`/api/database/rows/table/${tableId}/?user_field_names=true&filter__Name__contains=SC:&size=200`, {}, runtimeEnv);
       if (!res.ok) return jsonResp({ error: 'upstream_error' }, 502, origin);
       const data = await res.json();
       const entries = [];
@@ -116,8 +141,9 @@ async function handleRequest(request) {
       }
 
       const keyName = `SC:${inviteCode}`;
-      const existingRes = await baserowFetch(`/api/database/rows/table/${tableId}/?user_field_names=true&filter__Name__equal=${encodeURIComponent(keyName)}`);
-      const existing = existingRes.ok ? await existingRes.json() : { results: [] };
+      const existingRes = await baserowFetch(`/api/database/rows/table/${tableId}/?user_field_names=true&filter__Name__equal=${encodeURIComponent(keyName)}`, {}, runtimeEnv);
+      if (!existingRes.ok) return jsonResp({ error: 'upstream_error' }, 502, origin);
+      const existing = await existingRes.json();
       const row = (existing.results || [])[0];
 
       if (row) {
@@ -127,16 +153,18 @@ async function handleRequest(request) {
         }
         const best = Math.max(score, parseInt(prev.score || 0, 10) || 0);
         const notes = JSON.stringify({ t: 'sc', name, score: best, code: inviteCode, tok: clientToken });
-        await baserowFetch(`/api/database/rows/table/${tableId}/${row.id}/?user_field_names=true`, {
+        const patchRes = await baserowFetch(`/api/database/rows/table/${tableId}/${row.id}/?user_field_names=true`, {
           method: 'PATCH',
           body: JSON.stringify({ Name: keyName, Notes: notes, Active: true }),
-        });
+        }, runtimeEnv);
+        if (!patchRes.ok) return jsonResp({ error: 'upstream_error' }, 502, origin);
       } else {
         const notes = JSON.stringify({ t: 'sc', name, score, code: inviteCode, tok: clientToken });
-        await baserowFetch(`/api/database/rows/table/${tableId}/?user_field_names=true`, {
+        const postRes = await baserowFetch(`/api/database/rows/table/${tableId}/?user_field_names=true`, {
           method: 'POST',
           body: JSON.stringify({ Name: keyName, Notes: notes, Active: true }),
-        });
+        }, runtimeEnv);
+        if (!postRes.ok) return jsonResp({ error: 'upstream_error' }, 502, origin);
       }
       return jsonResp({ ok: true }, 200, origin);
     }
@@ -150,17 +178,18 @@ async function handleRequest(request) {
       if (!isValidCode(refCode) || refCode === inviteCode) {
         return jsonResp({ error: 'invalid_referral' }, 400, origin);
       }
-      const dupRes = await baserowFetch(`/api/database/rows/table/${tableId}/?user_field_names=true&filter__Name__ends_with=${encodeURIComponent(':' + inviteCode)}`);
+      const dupRes = await baserowFetch(`/api/database/rows/table/${tableId}/?user_field_names=true&filter__Name__ends_with=${encodeURIComponent(':' + inviteCode)}`, {}, runtimeEnv);
       const dup = dupRes.ok ? await dupRes.json() : { results: [] };
       if ((dup.results || []).some(r => String(r.Name || '').startsWith('RF:'))) {
         return jsonResp({ ok: false, duplicate: true }, 200, origin);
       }
       const rfKey = `RF:${refCode}:${inviteCode}`;
       const rfNotes = JSON.stringify({ t: 'rf', inviter: refCode, joiner: inviteCode, reward: REFERRAL_REWARD });
-      await baserowFetch(`/api/database/rows/table/${tableId}/?user_field_names=true`, {
+      const rfPost = await baserowFetch(`/api/database/rows/table/${tableId}/?user_field_names=true`, {
         method: 'POST',
         body: JSON.stringify({ Name: rfKey, Notes: rfNotes, Active: false }),
-      });
+      }, runtimeEnv);
+      if (!rfPost.ok) return jsonResp({ error: 'upstream_error' }, 502, origin);
       return jsonResp({ ok: true, invitee_reward: REFERRAL_REWARD }, 200, origin);
     }
 
@@ -169,7 +198,7 @@ async function handleRequest(request) {
         return jsonResp({ error: 'unauthorized' }, 401, origin);
       }
       const prefix = `RF:${inviteCode}:`;
-      const res = await baserowFetch(`/api/database/rows/table/${tableId}/?user_field_names=true&filter__Name__contains=${encodeURIComponent(prefix)}&filter__Active__boolean=false`);
+      const res = await baserowFetch(`/api/database/rows/table/${tableId}/?user_field_names=true&filter__Name__contains=${encodeURIComponent(prefix)}&filter__Active__boolean=false`, {}, runtimeEnv);
       const data = res.ok ? await res.json() : { results: [] };
       const joined = [];
       for (const r of (data.results || [])) {
@@ -179,7 +208,7 @@ async function handleRequest(request) {
         await baserowFetch(`/api/database/rows/table/${tableId}/${r.id}/?user_field_names=true`, {
           method: 'PATCH',
           body: JSON.stringify({ Active: true }),
-        });
+        }, runtimeEnv);
       }
       return jsonResp({ joined_friends: joined }, 200, origin);
     }
