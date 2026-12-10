@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YELLOWCORE (هستهٔ زرد) — Arcade Reactor Defense</title>
+  <meta name="description" content="Defend the autonomous Yellow Core against relentless geometric waves. Balance real-time Charge, Wave Interest, Boss Cards, and permanent Core Upgrades — playable free in your browser." />
+  <meta property="og:title" content="YELLOWCORE — Arcade Reactor Defense" />
+  <meta property="og:description" content="Hold the perimeter against geometric swarms, draft Boss Cards, detonate tactical EMPs, and climb the live leaderboard. Play free in your browser." />
+  <meta property="og:image" content="https://alimoradpourarani.github.io/YELLOWCORE/assets/hero.png" />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#070b12" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070b12;
+      --bg-elev: #0c1320;
+      --panel: #101929;
+      --panel-2: #162236;
+      --line: #23334c;
+      --line-bright: #324a6e;
+      --gold: #ffd24a;
+      --gold-soft: rgba(255, 210, 74, 0.14);
+      --cyan: #46d9d2;
+      --cyan-soft: rgba(70, 217, 210, 0.12);
+      --red: #ff5a5f;
+      --purple: #9b6bff;
+      --orange: #ff9a3d;
+      --blue: #4c8dff;
+      --green: #46d9a2;
+      --text: #edf2fa;
+      --muted: #93a4bd;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --maxw: 1140px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(900px 520px at 14% -5%, rgba(70, 217, 210, 0.09), transparent 65%),
+        radial-gradient(820px 500px at 88% 8%, rgba(255, 210, 74, 0.09), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: 'Inter', 'Vazirmatn', system-ui, -apple-system, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.rtl {
+      font-family: 'Vazirmatn', 'Inter', system-ui, sans-serif;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+
+    .wrap {
+      width: 100%;
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Top Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      background: rgba(7, 11, 18, 0.82);
+      border-bottom: 1px solid rgba(35, 51, 76, 0.7);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 64px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-family: 'Space Grotesk', 'Vazirmatn', sans-serif;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: 0.04em;
+    }
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+    }
+    .brand span.fa-sub {
+      color: var(--gold);
+      font-family: 'Vazirmatn', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .lang-btn {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+    }
+    .lang-btn:hover { border-color: var(--cyan); background: var(--panel-2); }
+    .nav-play {
+      background: var(--gold);
+      color: #090d14;
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 8px 16px;
+      border-radius: 999px;
+      transition: transform .15s, box-shadow .15s;
+    }
+    .nav-play:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 22px rgba(255, 210, 74, 0.35);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 58px 0 42px;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 40px;
+      align-items: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--cyan-soft);
+      border: 1px solid rgba(70, 217, 210, 0.32);
+      color: var(--cyan);
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+    h1.hero-title {
+      margin: 0 0 14px;
+      font-family: 'Space Grotesk', 'Vazirmatn', sans-serif;
+      font-size: clamp(2.35rem, 4.8vw, 3.65rem);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+    }
+    .hero-title .gold { color: var(--gold); }
+    .hero-title .persian {
+      display: block;
+      margin-top: 6px;
+      font-family: 'Vazirmatn', sans-serif;
+      font-size: clamp(1.35rem, 2.5vw, 1.9rem);
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 0;
+    }
+    .hero-lead {
+      font-size: 1.08rem;
+      color: var(--muted);
+      margin: 0 0 26px;
+      max-width: 56ch;
+    }
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(135deg, #ffe066, #ffd24a 55%, #f5b922);
+      color: #080d15;
+      font-weight: 800;
+      font-size: 1.04rem;
+      padding: 15px 28px;
+      border-radius: 12px;
+      box-shadow: 0 10px 32px rgba(255, 210, 74, 0.28);
+      transition: transform .15s, box-shadow .15s;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 38px rgba(255, 210, 74, 0.42);
+    }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      background: var(--panel);
+      border: 1px solid var(--line-bright);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.96rem;
+      padding: 14px 22px;
+      border-radius: 12px;
+      transition: border-color .15s, background .15s;
+    }
+    .btn-secondary:hover {
+      border-color: var(--cyan);
+      background: var(--panel-2);
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .chip {
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: rgba(16, 25, 41, 0.85);
+      border: 1px solid var(--line);
+      padding: 5px 11px;
+      border-radius: 8px;
+    }
+    .chip strong { color: var(--text); }
+
+    /* Hero Media Card */
+    .hero-media {
+      position: relative;
+      border-radius: 18px;
+      background: var(--panel);
+      border: 1px solid var(--line-bright);
+      padding: 10px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .hero-media-frame {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #060a10;
+      aspect-ratio: 16 / 9;
+    }
+    .hero-media-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .media-tabs {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 6px 2px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .media-switch {
+      display: inline-flex;
+      gap: 6px;
+    }
+    .media-switch button {
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .media-switch button.active {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* Loop Strip */
+    .loop-strip {
+      margin: 18px 0 46px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+    .loop-step {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(7, 11, 18, 0.55);
+      border: 1px solid rgba(35, 51, 76, 0.6);
+    }
+    .loop-step span.num {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .loop-step strong {
+      font-size: 0.94rem;
+      color: var(--text);
+    }
+    .loop-step small {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Section Headings */
+    section { padding: 44px 0; }
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-family: 'Space Grotesk', 'Vazirmatn', sans-serif;
+      font-size: clamp(1.55rem, 2.8vw, 2.1rem);
+    }
+    .sec-head p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      max-width: 60ch;
+    }
+
+    /* Gallery */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .shot-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform .16s, border-color .16s;
+      display: flex;
+      flex-direction: column;
+    }
+    .shot-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--gold);
+    }
+    .shot-card.wide { grid-column: span 2; }
+    .shot-thumb {
+      background: #060a10;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+    }
+    .shot-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform .25s;
+    }
+    .shot-card:hover .shot-thumb img { transform: scale(1.025); }
+    .shot-thumb.portrait img { object-fit: contain; background: #070b12; }
+    .shot-cap {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .shot-cap strong { font-size: 0.94rem; color: var(--text); }
+    .shot-cap span { font-size: 0.82rem; color: var(--muted); }
+
+    /* Features & Systems */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .feat-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .feat-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 1.15rem;
+      margin-bottom: 12px;
+      background: var(--gold-soft);
+      border: 1px solid rgba(255, 210, 74, 0.3);
+    }
+    .feat-card.cyan .feat-icon { background: var(--cyan-soft); border-color: rgba(70, 217, 210, 0.32); }
+    .feat-card.red .feat-icon { background: rgba(255, 90, 95, 0.14); border-color: rgba(255, 90, 95, 0.32); }
+    .feat-card h3 { margin: 0 0 6px; font-size: 1.04rem; }
+    .feat-card p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+
+    /* Enemy Roster */
+    .roster-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .enemy-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+    .shape-badge {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      border-radius: 11px;
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      display: grid;
+      place-items: center;
+    }
+    .enemy-card h4 { margin: 0 0 4px; font-size: 0.97rem; }
+    .enemy-card p { margin: 0; font-size: 0.84rem; color: var(--muted); }
+
+    /* Boss Cards Strip */
+    .boss-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+    .bcard {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .bcard strong { display: block; color: var(--gold); font-size: 0.95rem; margin-bottom: 4px; }
+    .bcard span { font-size: 0.82rem; color: var(--muted); display: block; }
+
+    /* Bottom Play Banner */
+    .cta-banner {
+      margin: 26px 0 10px;
+      background:
+        radial-gradient(650px 260px at 85% 50%, rgba(255, 210, 74, 0.14), transparent 70%),
+        radial-gradient(500px 260px at 10% 50%, rgba(70, 217, 210, 0.1), transparent 70%),
+        var(--panel);
+      border: 1px solid var(--line-bright);
+      border-radius: 20px;
+      padding: 36px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .cta-banner h2 {
+      margin: 0 0 6px;
+      font-family: 'Space Grotesk', 'Vazirmatn', sans-serif;
+      font-size: clamp(1.5rem, 2.5vw, 2rem);
+    }
+    .cta-banner p { margin: 0; color: var(--muted); max-width: 54ch; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 28px 0 42px;
+      margin-top: 32px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .foot-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .foot-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+    .foot-links a:hover { color: var(--gold); }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(4, 7, 12, 0.9);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-box {
+      max-width: min(1080px, 95vw);
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .lightbox-box img {
+      max-height: 78vh;
+      width: auto;
+      border-radius: 12px;
+      border: 1px solid var(--line-bright);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+    }
+    .lightbox-cap {
+      color: var(--text);
+      font-size: 0.95rem;
+      text-align: center;
+    }
+    .lightbox-close {
+      position: fixed;
+      top: 18px;
+      right: 22px;
+      background: var(--panel);
+      border: 1px solid var(--line-bright);
+      color: var(--text);
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      font-size: 1.25rem;
+      cursor: pointer;
+    }
+
+    @media (max-width: 940px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .loop-strip { grid-template-columns: repeat(2, 1fr); }
+      .gallery-grid { grid-template-columns: 1fr 1fr; }
+      .shot-card.wide { grid-column: span 2; }
+      .cards-grid, .roster-grid { grid-template-columns: 1fr 1fr; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 600px) {
+      .loop-strip, .gallery-grid, .cards-grid, .roster-grid { grid-template-columns: 1fr; }
+      .shot-card.wide { grid-column: span 1; }
+      .cta-banner { padding: 24px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top">
+        <img src="./assets/icon.svg" alt="YELLOWCORE emblem" />
+        <span>YELLOWCORE</span>
+        <span class="fa-sub">هستهٔ زرد</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#screenshots" data-i18n="nav_screens">Screenshots</a>
+        <a href="#features" data-i18n="nav_features">Mechanics</a>
+        <a href="#enemies" data-i18n="nav_enemies">Enemies</a>
+        <a href="#architecture" data-i18n="nav_tech">Tech</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="lang-btn" id="langBtn" type="button">فارسی</button>
+        <a class="nav-play" href="https://yellowcore.aaammmmoradali-4oqgv.arvanedge.ir/" target="_blank" rel="noopener" data-i18n="nav_play">▶ Play Now</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="wrap">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span data-i18n="eyebrow">Godot 4.7 + Instant HTML5 Edge Edition</span>
+          </div>
+          <h1 class="hero-title">
+            <span class="gold">YELLOWCORE</span>
+            <span class="persian">هستهٔ زرد — نبرد بیکران دفاعی</span>
+          </h1>
+          <p class="hero-lead" data-i18n="hero_lead">
+            Command an autonomous hexagonal reactor turret in the center of a hostile geometric arena. Spend Charge in real time or bank it for 10% Wave Interest, detonate tactical EMP shockwaves, draft Boss Cards, and forge permanent Core Upgrades across 4 stages and Endless Mode.
+          </p>
+          <div class="hero-ctas">
+            <a class="btn-primary" href="https://yellowcore.aaammmmoradali-4oqgv.arvanedge.ir/" target="_blank" rel="noopener" data-i18n="cta_play">
+              ▶ Play Live in Browser
+            </a>
+            <a class="btn-secondary" href="https://github.com/AliMoradpourArani/YELLOWCORE" target="_blank" rel="noopener" data-i18n="cta_repo">
+              GitHub Repository
+            </a>
+          </div>
+          <div class="hero-meta">
+            <span class="chip"><strong>4</strong> <span data-i18n="meta_stages">Campaign Stages + Endless</span></span>
+            <span class="chip"><strong>6</strong> <span data-i18n="meta_enemies">Enemy Archetypes</span></span>
+            <span class="chip"><strong>7</strong> <span data-i18n="meta_cards">Boss Cards</span></span>
+            <span class="chip"><strong>Live</strong> <span data-i18n="meta_board">Online Leaderboard</span></span>
+          </div>
+        </div>
+
+        <div class="hero-media">
+          <div class="hero-media-frame">
+            <img id="heroPreviewImg" src="./assets/gameplay.gif" alt="YELLOWCORE live gameplay animation" />
+          </div>
+          <div class="media-tabs">
+            <span data-i18n="preview_note">Actual in-game footage from the live build</span>
+            <div class="media-switch">
+              <button type="button" class="active" data-src="./assets/gameplay.gif" id="btnGif">Live Loop</button>
+              <button type="button" data-src="./assets/hero.png" id="btnArt">Key Art</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CORE LOOP -->
+    <div class="loop-strip">
+      <div class="loop-step">
+        <span class="num">01</span>
+        <strong data-i18n="loop1_t">Hold the Perimeter</strong>
+        <small data-i18n="loop1_d">Auto-targeting turret locks onto threats inside range.</small>
+      </div>
+      <div class="loop-step">
+        <span class="num">02</span>
+        <strong data-i18n="loop2_t">Charge vs. Interest</strong>
+        <small data-i18n="loop2_d">Upgrade mid-wave or save Charge for +10% wave interest.</small>
+      </div>
+      <div class="loop-step">
+        <span class="num">03</span>
+        <strong data-i18n="loop3_t">Tactical EMP Blast</strong>
+        <small data-i18n="loop3_d">Arm and detonate high-damage shockwaves where swarms cluster.</small>
+      </div>
+      <div class="loop-step">
+        <span class="num">04</span>
+        <strong data-i18n="loop4_t">Draft Boss Cards</strong>
+        <small data-i18n="loop4_d">Defeat wave-10 bosses for Nova, Dual Barrel, Ricochet &amp; Leech.</small>
+      </div>
+      <div class="loop-step">
+        <span class="num">05</span>
+        <strong data-i18n="loop5_t">Core Workshop</strong>
+        <small data-i18n="loop5_d">Invest permanent Credits into 10 stats up to Lv. 14 + 2× speed.</small>
+      </div>
+    </div>
+
+    <!-- SCREENSHOTS -->
+    <section id="screenshots">
+      <div class="sec-head">
+        <div>
+          <h2 data-i18n="screens_title">Screenshots &amp; Visual Tour</h2>
+          <p data-i18n="screens_sub">Click any screenshot to inspect it full-screen — desktop arena combat, boss battles, card drafting, permanent upgrades, and mobile portrait mode.</p>
+        </div>
+      </div>
+
+      <div class="gallery-grid">
+        <article class="shot-card wide" data-full="./assets/combat.png" data-caption="Active Wave Combat — Multi-archetype swarms, Nova radial bolts, critical hits, and Attack/Defense/Utility tabs">
+          <div class="shot-thumb"><img src="./assets/combat.png" alt="YELLOWCORE active combat" loading="lazy" /></div>
+          <div class="shot-cap">
+            <strong data-i18n="sc1_t">Active Endless Combat</strong>
+            <span data-i18n="sc1_d">Swarms of squares, dodging circles, ranged triangles, and shielded pentagons under fire.</span>
+          </div>
+        </article>
+
+        <article class="shot-card" data-full="./assets/boss.png" data-caption="Stage 4 Wave 10 Boss — The shielded Final Pentagon with its dedicated Boss HP bar">
+          <div class="shot-thumb"><img src="./assets/boss.png" alt="Final Pentagon boss fight" loading="lazy" /></div>
+          <div class="shot-cap">
+            <strong data-i18n="sc2_t">Wave 10 Boss Encounter</strong>
+            <span data-i18n="sc2_d">Each stage culminates in a high-HP boss with unique behavior.</span>
+          </div>
+        </article>
+
+        <article class="shot-card" data-full="./assets/cards.png" data-caption="Boss Reward Draft — Choose between tactical cards like Core Leech, Dual Barrel, and Capacitor">
+          <div class="shot-thumb"><img src="./assets/cards.png" alt="Boss card selection" loading="lazy" /></div>
+          <div class="shot-cap">
+            <strong data-i18n="sc3_t">Boss Card Draft</strong>
+            <span data-i18n="sc3_d">Weighted card offers with live before/after stat previews.</span>
+          </div>
+        </article>
+
+        <article class="shot-card" data-full="./assets/workshop.png" data-caption="Core Workshop — Permanent progression across 10 core stats and 2× Speed unlock">
+          <div class="shot-thumb"><img src="./assets/workshop.png" alt="Core Workshop permanent upgrades" loading="lazy" /></div>
+          <div class="shot-cap">
+            <strong data-i18n="sc4_t">Core Workshop (Meta-Progression)</strong>
+            <span data-i18n="sc4_d">Spend permanent Golden Credits on Lv. 14 core upgrades.</span>
+          </div>
+        </article>
+
+        <article class="shot-card" data-full="./assets/cutscene.png" data-caption="Opening Intro Cutscene — Reactor engineers install the glowing uranium core">
+          <div class="shot-thumb"><img src="./assets/cutscene.png" alt="Opening uranium delivery cutscene" loading="lazy" /></div>
+          <div class="shot-cap">
+            <strong data-i18n="sc5_t">Opening Delivery Cutscene</strong>
+            <span data-i18n="sc5_d">Custom procedural vector animation introduces the Yellow Core.</span>
+          </div>
+        </article>
+
+        <article class="shot-card" data-full="./assets/leaderboard.png" data-caption="Online Leaderboard &amp; Referral System — Live global rankings backed by ArvanCloud Edge + Baserow">
+          <div class="shot-thumb"><img src="./assets/leaderboard.png" alt="Online leaderboard and invite system" loading="lazy" /></div>
+          <div class="shot-cap">
+            <strong data-i18n="sc6_t">Live Leaderboard &amp; Invites</strong>
+            <span data-i18n="sc6_d">Global high scores plus mutual +50 credit referral codes.</span>
+          </div>
+        </article>
+
+        <article class="shot-card" data-full="./assets/menu.png" data-caption="Main Menu — Clean obsidian &amp; gold UI with Endless Mode continuation and profile access">
+          <div class="shot-thumb"><img src="./assets/menu.png" alt="Clean main menu" loading="lazy" /></div>
+          <div class="shot-cap">
+            <strong data-i18n="sc7_t">Minimalist Obsidian UI</strong>
+            <span data-i18n="sc7_d">Clean typography and high-contrast Persian RTL interface.</span>
+          </div>
+        </article>
+
+        <article class="shot-card" data-full="./assets/mobile.png" data-caption="Mobile Portrait Mode (390×844) — Screen-proportional arena scaling for desktop and phones">
+          <div class="shot-thumb portrait"><img src="./assets/mobile.png" alt="Mobile portrait gameplay" loading="lazy" /></div>
+          <div class="shot-cap">
+            <strong data-i18n="sc8_t">Responsive Mobile &amp; Desktop</strong>
+            <span data-i18n="sc8_d">Proportional arena math adapts seamlessly to phones and ultrawide screens.</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section id="features">
+      <div class="sec-head">
+        <div>
+          <h2 data-i18n="feat_title">Core Mechanics &amp; Tactical Depth</h2>
+          <p data-i18n="feat_sub">Designed around crisp risk-reward decisions, progressive disclosure, and zero external sprite dependencies.</p>
+        </div>
+      </div>
+
+      <div class="cards-grid">
+        <div class="feat-card">
+          <div class="feat-icon">⚡</div>
+          <h3 data-i18n="f1_t">Two-Currency Risk/Reward</h3>
+          <p data-i18n="f1_d">Earn <strong>Charge</strong> mid-run from kills and waves — spend it immediately on temporary combat stats, or hold it to earn <strong>10% Wave Interest</strong> every wave. Earn permanent <strong>Credits</strong> to empower your Core between runs.</p>
+        </div>
+        <div class="feat-card cyan">
+          <div class="feat-icon">💥</div>
+          <h3 data-i18n="f2_t">Tactical EMP Shockwave</h3>
+          <p data-i18n="f2_d">Unlock the active EMP ability after Stage 1: arm it and click anywhere inside the arena to unleash a massive <strong>4.5× damage</strong> blast across a 22% arena radius on a 20-second cooldown.</p>
+        </div>
+        <div class="feat-card red">
+          <div class="feat-icon">♾️</div>
+          <h3 data-i18n="f3_t">4 Stages + Endless Mode</h3>
+          <p data-i18n="f3_d">Conquer four escalating 10-wave stages (Squares, Circles, Triangles, Pentagons), unlock <strong>2× battle speed</strong>, and push your build to the limit in <strong>Endless Mode</strong>.</p>
+        </div>
+      </div>
+
+      <div style="margin-top: 22px;">
+        <h3 style="margin: 0 0 12px; font-size: 1.05rem; color: var(--gold);" data-i18n="cards_pool_title">7 Boss Reward Cards (Max Lv. 3 per run)</h3>
+        <div class="boss-cards-grid">
+          <div class="bcard"><strong>Barrel</strong><span data-i18n="c_barrel">+22% bullet damage per level.</span></div>
+          <div class="bcard"><strong>Lens</strong><span data-i18n="c_lens">+6% turret range per level.</span></div>
+          <div class="bcard"><strong>Capacitor</strong><span data-i18n="c_cap">+14% fire rate per level.</span></div>
+          <div class="bcard"><strong>Nova Pulse</strong><span data-i18n="c_nova">Fires 10–14 radial bolts every 3.1–5.4s.</span></div>
+          <div class="bcard"><strong>Dual Barrel</strong><span data-i18n="c_dual">Fires forward + rear shots (55–95% dmg).</span></div>
+          <div class="bcard"><strong>Ricochet</strong><span data-i18n="c_rico">35–75% chance for shots to bounce to nearby foes.</span></div>
+          <div class="bcard"><strong>Core Leech</strong><span data-i18n="c_leech">Restores 1.4–3.6% Core HP on every kill.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ENEMIES -->
+    <section id="enemies">
+      <div class="sec-head">
+        <div>
+          <h2 data-i18n="enemies_title">Geometric Threat Roster</h2>
+          <p data-i18n="enemies_sub">Every shape introduces a distinct tactical challenge — culminating in four giant Wave-10 Bosses.</p>
+        </div>
+      </div>
+
+      <div class="roster-grid">
+        <div class="enemy-card">
+          <div class="shape-badge">
+            <svg width="22" height="22" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" fill="#ff5a5f"/></svg>
+          </div>
+          <div>
+            <h4 data-i18n="e1_t">Red Square — Swarmer</h4>
+            <p data-i18n="e1_d">Relentless baseline attackers that pressure your fire rate in numbers.</p>
+          </div>
+        </div>
+
+        <div class="enemy-card">
+          <div class="shape-badge">
+            <svg width="22" height="22" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="#ffd24a"/></svg>
+          </div>
+          <div>
+            <h4 data-i18n="e2_t">Yellow Square — Sprinter</h4>
+            <p data-i18n="e2_d">High-velocity raiders (2.1× speed) that close distance before slow turrets lock on.</p>
+          </div>
+        </div>
+
+        <div class="enemy-card">
+          <div class="shape-badge">
+            <svg width="24" height="24" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="#4c8dff"/></svg>
+          </div>
+          <div>
+            <h4 data-i18n="e3_t">Blue Square — Heavy Tank</h4>
+            <p data-i18n="e3_d">High-mass armored bruisers (5× HP) resistant to knockback.</p>
+          </div>
+        </div>
+
+        <div class="enemy-card">
+          <div class="shape-badge">
+            <svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#9b6bff"/></svg>
+          </div>
+          <div>
+            <h4 data-i18n="e4_t">Purple Circle — Flanker</h4>
+            <p data-i18n="e4_d">Orbits the core and executes agile lateral dashes to evade incoming bullets.</p>
+          </div>
+        </div>
+
+        <div class="enemy-card">
+          <div class="shape-badge">
+            <svg width="24" height="24" viewBox="0 0 24 24"><polygon points="12,3 21,20 3,20" fill="#ff9a3d"/></svg>
+          </div>
+          <div>
+            <h4 data-i18n="e5_t">Orange Triangle — Artillery</h4>
+            <p data-i18n="e5_d">Holds position at mid-range and fires incoming energy projectiles at your core.</p>
+          </div>
+        </div>
+
+        <div class="enemy-card">
+          <div class="shape-badge">
+            <svg width="24" height="24" viewBox="0 0 24 24"><polygon points="12,2 22,9 18,21 6,21 2,9" fill="#46d9d2"/></svg>
+          </div>
+          <div>
+            <h4 data-i18n="e6_t">Cyan Pentagon — Shielded Protector</h4>
+            <p data-i18n="e6_d">Protected by a regenerating energy shield barrier before taking hull damage.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE -->
+    <section id="architecture">
+      <div class="sec-head">
+        <div>
+          <h2 data-i18n="tech_title">Engineering &amp; Edge Delivery</h2>
+          <p data-i18n="tech_sub">Built in Godot 4.7 with 100% procedural vector rendering and procedural WebAudio/GDScript SFX, paired with a single-file HTML5 ArvanCloud Edge deployment.</p>
+        </div>
+      </div>
+
+      <div class="cards-grid">
+        <div class="feat-card cyan">
+          <div class="feat-icon">🎮</div>
+          <h3 data-i18n="t1_t">Godot 4.7 + GDScript</h3>
+          <p data-i18n="t1_d">GL Compatibility renderer, centralized <code>Stats</code> &amp; <code>Balance</code> single source of truth, proportional screen-size world scaling, and automated visual/playthrough QA suites.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon">🌐</div>
+          <h3 data-i18n="t2_t">Single-File Edge HTML5</h3>
+          <p data-i18n="t2_d">A zero-dependency 1:1 HTML5 Canvas build packed into an ArvanCloud Edge worker (<code>edge/arvan_worker.js</code>) for near-instant browser loading on desktop and mobile.</p>
+        </div>
+        <div class="feat-card red">
+          <div class="feat-icon">🏆</div>
+          <h3 data-i18n="t3_t">Baserow Leaderboard &amp; Referrals</h3>
+          <p data-i18n="t3_d">Token-authenticated score submissions, top-50 global rankings, and mutual +50 credit invite links (<code>?ref=YC-XXXXXX</code>) backed by Baserow REST API.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOTTOM CTA -->
+    <div class="cta-banner">
+      <div>
+        <h2 data-i18n="bot_title">Ready to defend the Yellow Core?</h2>
+        <p data-i18n="bot_sub">No downloads, no installs — click below to launch straight into the arena on desktop or mobile.</p>
+      </div>
+      <div class="hero-ctas" style="margin: 0;">
+        <a class="btn-primary" href="https://yellowcore.aaammmmoradali-4oqgv.arvanedge.ir/" target="_blank" rel="noopener" data-i18n="cta_play">
+          ▶ Play Live in Browser
+        </a>
+        <a class="btn-secondary" href="https://github.com/AliMoradpourArani/YELLOWCORE" target="_blank" rel="noopener" data-i18n="cta_source">
+          View Source on GitHub
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap foot-inner">
+      <div>
+        <strong>YELLOWCORE (هستهٔ زرد)</strong> — <span data-i18n="foot_by">Created by Ali Moradpour Arani</span>
+      </div>
+      <div class="foot-links">
+        <a href="https://yellowcore.aaammmmoradali-4oqgv.arvanedge.ir/" target="_blank" rel="noopener">Play Game</a>
+        <a href="https://github.com/AliMoradpourArani/YELLOWCORE" target="_blank" rel="noopener">GitHub Repo</a>
+        <a href="https://github.com/AliMoradpourArani" target="_blank" rel="noopener">Ali Moradpour Arani</a>
+        <a href="https://t.me/Sanjabism" target="_blank" rel="noopener">Telegram</a>
+        <a href="https://www.instagram.com/official.sanjabism/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- LIGHTBOX -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+    <button class="lightbox-close" id="lbClose" type="button" aria-label="Close">✕</button>
+    <div class="lightbox-box">
+      <img id="lbImg" src="" alt="" />
+      <div class="lightbox-cap" id="lbCap"></div>
+    </div>
+  </div>
+
+  <script>
+    // Hero media toggle (GIF vs Key Art)
+    const heroImg = document.getElementById('heroPreviewImg');
+    const btnGif = document.getElementById('btnGif');
+    const btnArt = document.getElementById('btnArt');
+    for (const btn of [btnGif, btnArt]) {
+      btn.addEventListener('click', () => {
+        heroImg.src = btn.dataset.src;
+        btnGif.classList.toggle('active', btn === btnGif);
+        btnArt.classList.toggle('active', btn === btnArt);
+      });
+    }
+
+    // Lightbox gallery
+    const lb = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lbImg');
+    const lbCap = document.getElementById('lbCap');
+    const closeLb = () => lb.classList.remove('open');
+    document.querySelectorAll('.shot-card').forEach(card => {
+      card.addEventListener('click', () => {
+        lbImg.src = card.dataset.full;
+        lbImg.alt = card.querySelector('img').alt;
+        lbCap.textContent = card.dataset.caption || '';
+        lb.classList.add('open');
+      });
+    });
+    document.getElementById('lbClose').addEventListener('click', closeLb);
+    lb.addEventListener('click', (e) => { if (e.target === lb) closeLb(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLb(); });
+
+    // EN / FA translation toggle
+    const FA = {
+      nav_screens: 'تصاویر بازی',
+      nav_features: 'مکانیک‌ها',
+      nav_enemies: 'دشمنان',
+      nav_tech: 'معماری فنی',
+      nav_play: '▶ شروع بازی',
+      eyebrow: 'ساخته‌شده با Godot 4.7 + نسخهٔ فوری HTML5 روی ابر آروان',
+      hero_lead: 'هدایت یک برجک دفاعی خودکار شش‌ضلعی در قلب میدان نبرد هندسی. شارژ نبرد را در لحظه خرج کن یا با ذخیرهٔ آن ۱۰٪ بهرهٔ موجی بگیر، بمب الکترومغناطیسی (EMP) بزن، کارت‌های رئیس انتخاب کن و هسته را برای همیشه ارتقا بده.',
+      cta_play: '▶ اجرای آنلاین در مرورگر',
+      cta_repo: 'مشاهده کد در گیت‌هاب',
+      cta_source: 'مخزن گیت‌هاب',
+      meta_stages: 'مرحله داستانی + بی‌نهایت',
+      meta_enemies: 'نوع دشمن متفاوت',
+      meta_cards: 'کارت پاداش رئیس',
+      meta_board: 'جدول امتیازات آنلاین',
+      preview_note: 'ویدیوی واقعی از گیم‌پلی نسخهٔ زنده',
+      loop1_t: 'دفاع از هسته',
+      loop1_d: 'برجک خودکار دشمنان درون برد را هدف می‌گیرد.',
+      loop2_t: 'شارژ یا بهره؟',
+      loop2_d: 'ارتقای فوری یا ذخیره برای ۱۰٪ بهرهٔ پایان موج.',
+      loop3_t: 'پالس EMP',
+      loop3_d: 'انفجار الکترومغناطیسی دقیق روی تجمع دشمنان.',
+      loop4_t: 'کارت‌های رئیس',
+      loop4_d: 'انتخاب نوا، لوله دوطرفه، پرش تیر و هسته جاذب.',
+      loop5_t: 'کارگاه هسته',
+      loop5_d: '۱۰ ارتقای دائمی تا سطح ۱۴ + سرعت ۲ برابر.',
+      screens_title: 'تصاویر و گالری بازی',
+      screens_sub: 'برای بزرگ‌نمایی روی هر تصویر کلیک کنید — نبرد موجی، باس‌فایت، کارت‌های پاداش، کارگاه هسته و نمای موبایل.',
+      sc1_t: 'نبرد فعال در حالت بی‌نهایت',
+      sc1_d: 'هجوم مربع‌ها، دایره‌های جاخالی‌دهنده، مثلث‌های تیرانداز و پنج‌ضلعی‌های سپردار.',
+      sc2_t: 'نبرد با رئیس موج ۱۰',
+      sc2_d: 'پایان هر مرحله با یک باس غول‌پیکر و نوار سلامت اختصاصی.',
+      sc3_t: 'انتخاب کارت پاداش رئیس',
+      sc3_d: 'پیشنهاد کارت‌های تاکتیکی همراه با پیش‌نمایش دقیق تغییر آمار.',
+      sc4_t: 'کارگاه ارتقاهای دائمی هسته',
+      sc4_d: 'سرمایه‌گذاری اعتبار طلایی روی ۱۰ ویژگی تا سطح ۱۴.',
+      sc5_t: 'کات‌سین آغازین نصب هسته',
+      sc5_d: 'انیمیشن وکتوری مهندسان هنگام نصب هستهٔ اورانیوم.',
+      sc6_t: 'جدول امتیازات آنلاین و دعوت دوستان',
+      sc6_d: 'رتبه‌بندی جهانی + سیستم کد دعوت با پاداش دوطرفه +۵۰ اعتبار.',
+      sc7_t: 'منوی اصلی مینیمال',
+      sc7_d: 'طراحی تیرهٔ باکنتراست با رابط کاربری کاملاً فارسی.',
+      sc8_t: 'کاملاً واکنش‌گرا روی موبایل و دسکتاپ',
+      sc8_d: 'مقیاس‌پذیری متناسب میدان نبرد برای گوشی و نمایشگرهای عریض.',
+      feat_title: 'مکانیک‌های کلیدی و عمق تاکتیکی',
+      feat_sub: 'طراحی‌شده بر پایهٔ تصمیم‌های ریسک و پاداش، بازشدن تدریجی قابلیت‌ها و رندر تمام‌وکتور.',
+      f1_t: 'اقتصاد دوارزی هوشمند',
+      f1_d: 'در طول نبرد «شارژ» به دست می‌آورید تا آمار موقت را بالا ببرید یا با پس‌انداز آن ۱۰٪ بهرهٔ موج بگیرید؛ و «اعتبار طلایی» برای ارتقای دائمی هسته جمع می‌کنید.',
+      f2_t: 'انفجار تاکتیکی EMP',
+      f2_d: 'پس از مرحلهٔ ۱، قابلیت EMP باز می‌شود: روی هر نقطهٔ میدان کلیک کنید تا موج شوک با ۴٫۵ برابر آسیب دشمنان متراکم را در هم بکوبد.',
+      f3_t: '۴ مرحله + حالت بی‌نهایت',
+      f3_d: 'چهار مرحلهٔ ده‌موجی (مربع‌ها، دایره‌ها، مثلث‌ها، پنج‌ضلعی‌ها) را فتح کنید، سرعت ۲ برابر را باز کنید و در حالت بی‌نهایت رکورد بزنید.',
+      cards_pool_title: '۷ کارت ویژهٔ پاداش رئیس (حداکثر سطح ۳ در هر دور)',
+      c_barrel: '+۲۲٪ آسیب گلوله در هر سطح.',
+      c_lens: '+۶٪ برد هدف‌گیری در هر سطح.',
+      c_cap: '+۱۴٪ سرعت شلیک در هر سطح.',
+      c_nova: 'شلیک ۱۰ تا ۱۴ تیر شعاعی در هر ۳٫۱ تا ۵٫۴ ثانیه.',
+      c_dual: 'شلیک هم‌زمان از جلو و پشت (۵۵ تا ۹۵٪ آسیب).',
+      c_rico: '۳۵ تا ۷۵٪ احتمال پرش گلوله به دشمن مجاور.',
+      c_leech: 'بازیابی ۱٫۴ تا ۳٫۶٪ جان هسته در هر نابودی.',
+      enemies_title: 'فهرست دشمنان هندسی',
+      enemies_sub: 'هر شکل هندسی رفتار و چالش تاکتیکی منحصربه‌فردی دارد و به ۴ باس مرحله‌ای ختم می‌شود.',
+      e1_t: 'سرباز سرخ — مهاجم پایه',
+      e1_d: 'حملهٔ موجی پیوسته برای آزمایش سرعت شلیک هسته.',
+      e2_t: 'سرباز تند — مهاجم سریع',
+      e2_d: 'با سرعت ۲٫۱ برابر به سرعت فاصله را کم می‌کند.',
+      e3_t: 'سرباز سنگین — تانک آبی',
+      e3_d: 'جان ۵ برابری و جرم بالا برای عبور از ضربه‌های دفع‌کننده.',
+      e4_t: 'دایره بنفش — چابک و گریزان',
+      e4_d: 'به دور هسته می‌چرخد و با جهش جانبی از تیرها جاخالی می‌دهد.',
+      e5_t: 'مثلث نارنجی — توپخانهٔ دوربرد',
+      e5_d: 'در فاصلهٔ میانی متوقف می‌شود و به سمت هسته شلیک می‌کند.',
+      e6_t: 'پنج‌ضلعی فیروزه‌ای — سپردار',
+      e6_d: 'دارای سپر انرژی محافظ که پیش از آسیب به بدنه باید شکسته شود.',
+      tech_title: 'معماری فنی و اجرای لبه‌ای',
+      tech_sub: 'ساخته شده در Godot 4.7 با گرافیک و صدای کاملاً رویه‌ای، همراه با نسخهٔ تک‌فایل HTML5 روی ArvanCloud Edge.',
+      t1_t: 'Godot 4.7 + GDScript',
+      t1_d: 'موتور GL Compatibility، محاسبهٔ متمرکز آمار در Stats و Balance، مقیاس‌پذیری خودکار صفحه و تست‌های خودکار.',
+      t2_t: 'نسخهٔ تک‌فایل Edge HTML5',
+      t2_d: 'نسخهٔ هم‌تراز HTML5 Canvas بسته‌بندی‌شده در ورکر ابر آروان برای اجرای آنی در مرورگر.',
+      t3_t: 'جدول امتیازات آنلاین Baserow',
+      t3_d: 'ثبت امن امتیاز با توکن کلاینت، نمایش ۵۰ نفر برتر و لینک دعوت اختصاصی با پاداش دوطرفه.',
+      bot_title: 'آمادهٔ دفاع از هستهٔ زرد هستی؟',
+      bot_sub: 'بدون نیاز به نصب و دانلود — همین الان روی دکمه بزن و در مرورگر موبایل یا دسکتاپ بازی کن.',
+      foot_by: 'ساخته شده توسط علی مرادپور آرانی'
+    };
+    const EN = {};
+    document.querySelectorAll('[data-i18n]').forEach(el => { EN[el.dataset.i18n] = el.innerHTML; });
+    let isFa = false;
+    const langBtn = document.getElementById('langBtn');
+    langBtn.addEventListener('click', () => {
+      isFa = !isFa;
+      document.documentElement.lang = isFa ? 'fa' : 'en';
+      document.documentElement.dir = isFa ? 'rtl' : 'ltr';
+      document.body.classList.toggle('rtl', isFa);
+      langBtn.textContent = isFa ? 'English' : 'فارسی';
+      const dict = isFa ? FA : EN;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.dataset.i18n;
+        if (dict[k]) el.innerHTML = dict[k];
+      });
+    });
+  </script>
+</body>
+</html>
